@@ -79,26 +79,42 @@ async function fetchRawCdn(filePath: string): Promise<Response> {
 }
 
 /**
- * Fetch a content JSON file, preferring the GitHub Contents API (always the latest
- * commit). Falls back to the raw CDN when unauthenticated API rate limits are hit
- * or the API is unreachable.
+ * Fetch a content JSON file.
+ * - Owner (token present): GitHub Contents API first — always the latest commit,
+ *   authenticated quota (5000/h), so edits are visible immediately after reload.
+ * - Visitors: raw CDN first — fast, unauthenticated, no rate-limit console noise;
+ *   falls back to the Contents API if the raw CDN is unreachable.
+ *   (raw.githubusercontent.com may cache a file for up to 5 minutes after a commit.)
  */
 async function fetchContentFile(filePath: string, token?: string | null): Promise<Response> {
   if (!REPO_READY) throw new GitHubError("尚未配置内容仓库。", 0, "not_configured");
   let response: Response | null = null;
-  try {
-    response = await fetchApiRaw(filePath, token);
-  } catch {
-    response = null;
+  let status = 0;
+  if (token) {
+    try {
+      response = await fetchApiRaw(filePath, token);
+      status = response.status;
+      if (response.ok) return response;
+    } catch {
+      response = null;
+    }
   }
-  if (response && response.ok) return response;
   try {
     response = await fetchRawCdn(filePath);
+    status = response.status;
+    if (response.ok) return response;
   } catch {
     response = null;
   }
-  if (response && response.ok) return response;
-  const status = response?.status ?? 0;
+  if (!token) {
+    try {
+      response = await fetchApiRaw(filePath);
+      status = response.status;
+      if (response.ok) return response;
+    } catch {
+      response = null;
+    }
+  }
   throw new GitHubError(`读取远端内容失败（${status || "网络错误"}）`, status, "read_failed");
 }
 
