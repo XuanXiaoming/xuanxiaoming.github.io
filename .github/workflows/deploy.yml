@@ -54,8 +54,8 @@ jobs:
           NEXT_PUBLIC_GITHUB_REPO: ${{ github.event.repository.name }}
           NEXT_PUBLIC_GITHUB_BRANCH: main
           NEXT_PUBLIC_GITHUB_ADMINS: ${{ vars.BLOG_ADMINS || github.repository_owner }}
-          NEXT_PUBLIC_GITHUB_CLIENT_ID: ${{ vars.GITHUB_OAUTH_CLIENT_ID }}
-          NEXT_PUBLIC_GITHUB_CLIENT_SECRET: ${{ secrets.GITHUB_OAUTH_CLIENT_SECRET }}
+          NEXT_PUBLIC_GITHUB_CLIENT_ID: ${{ vars.OAUTH_CLIENT_ID }}
+          NEXT_PUBLIC_GITHUB_CLIENT_SECRET: ${{ secrets.OAUTH_CLIENT_SECRET }}
           NEXT_PUBLIC_GITALK_PROXY: ${{ vars.GITALK_PROXY }}
         run: npm run build
 

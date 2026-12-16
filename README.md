@@ -31,8 +31,8 @@ npm run typecheck
 | `NEXT_PUBLIC_GITHUB_REPO` | 内容/图片/评论仓库 | `xuanxiaoming.github.io` | 自动取仓库名 |
 | `NEXT_PUBLIC_GITHUB_BRANCH` | 内容分支 | `main` | `main` |
 | `NEXT_PUBLIC_GITHUB_ADMINS` | 可编辑的 GitHub 用户名（逗号分隔） | `XuanXiaoming` | Variable `BLOG_ADMINS`，未设用仓库所有者 |
-| `NEXT_PUBLIC_GITHUB_CLIENT_ID` | GitHub OAuth App Client ID | 本地 OAuth App | Variable `GITHUB_OAUTH_CLIENT_ID` |
-| `NEXT_PUBLIC_GITHUB_CLIENT_SECRET` | GitHub OAuth App Client Secret | 本地 OAuth App | Secret `GITHUB_OAUTH_CLIENT_SECRET` |
+| `NEXT_PUBLIC_GITHUB_CLIENT_ID` | GitHub OAuth App Client ID | 本地 OAuth App | Variable `OAUTH_CLIENT_ID` |
+| `NEXT_PUBLIC_GITHUB_CLIENT_SECRET` | GitHub OAuth App Client Secret | 本地 OAuth App | Secret `OAUTH_CLIENT_SECRET` |
 | `NEXT_PUBLIC_GITALK_PROXY` | OAuth code 换 token 的 CORS 代理，留空用 Gitalk 默认代理 | 通常留空 | Variable `GITALK_PROXY`（可选） |
 | `NEXT_PUBLIC_BASE_PATH` | GitHub Pages 子路径 | 留空 | 用户站点自动为空；普通项目仓库自动为 `/<仓库名>` |
 
@@ -129,8 +129,8 @@ public/
 1. 把本项目推送到 `https://github.com/XuanXiaoming/xuanxiaoming.github.io` 的 `main` 分支。
 2. 仓库 **Settings → Pages → Build and deployment**：Source 选 **GitHub Actions**。
 3. **Settings → Secrets and variables → Actions** 配置：
-   - Variables：`GITHUB_OAUTH_CLIENT_ID`（线上 OAuth App Client ID）、可选 `BLOG_ADMINS`、可选 `GITALK_PROXY`。
-   - Secrets：`GITHUB_OAUTH_CLIENT_SECRET`（线上 OAuth App Client secret）。
+   - Variables：`OAUTH_CLIENT_ID`（线上 OAuth App Client ID）、可选 `BLOG_ADMINS`、可选 `GITALK_PROXY`。
+   - Secrets：`OAUTH_CLIENT_SECRET`（线上 OAuth App Client secret）。
 4. 线上 OAuth App：Homepage URL 与 Authorization callback URL 设为 `https://xuanxiaoming.github.io`，并开启 wildcard matching。
 5. 推送代码或手动运行 Actions 中的 **Deploy to GitHub Pages**。站点地址：`https://xuanxiaoming.github.io/`。
 6. 首次用「作者登录」以 `XuanXiaoming` 授权，发布一篇带图博文：仓库 `content/posts.json` 与 `public/uploads/...` 应出现新提交；无痕窗口打开站点也能看到新文章与图片。
