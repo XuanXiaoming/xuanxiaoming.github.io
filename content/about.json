@@ -48,7 +48,7 @@
     }
   ],
   "migration": {
-    "startDate": "2020-01-13",
+    "startDate": "2014-01-01",
     "records": [
       {
         "year": "2014",
