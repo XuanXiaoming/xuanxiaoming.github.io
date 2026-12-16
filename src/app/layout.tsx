@@ -36,8 +36,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <link rel="preload" href={withBase("/fonts/lxgw/lxgw-001.woff2")} as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body>
-        <ContentProvider initialPosts={initialPosts} initialAbout={initialAbout}>
-          <AuthProvider>
+        <AuthProvider>
+          <ContentProvider initialPosts={initialPosts} initialAbout={initialAbout}>
             <a className="skip-link" href="#main">
               跳到正文
             </a>
@@ -50,8 +50,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               <Sidebar />
             </div>
             <ToastHost />
-          </AuthProvider>
-        </ContentProvider>
+          </ContentProvider>
+        </AuthProvider>
       </body>
     </html>
   );

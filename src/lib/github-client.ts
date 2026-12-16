@@ -61,27 +61,55 @@ export function textToBase64(text: string): string {
 /* Reads                                                               */
 /* ------------------------------------------------------------------ */
 
-async function fetchRawFile(filePath: string): Promise<Response> {
-  if (!REPO_READY) throw new GitHubError("尚未配置内容仓库。", 0, "not_configured");
-  let response = await fetch(rawUrl(filePath, true), { cache: "no-store" });
-  if (response.ok) return response;
-  // Raw CDN can lag or be blocked; fall back to the GitHub Contents API (raw media type).
-  response = await fetch(contentsUrl(filePath, `?ref=${encodeURIComponent(SITE.branch)}&t=${Date.now()}`), {
-    headers: { Accept: "application/vnd.github.raw+json", "X-GitHub-Api-Version": "2022-11-28" },
+async function fetchApiRaw(filePath: string, token?: string | null): Promise<Response> {
+  const headers: Record<string, string> = {
+    Accept: "application/vnd.github.raw+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return fetch(contentsUrl(filePath, `?ref=${encodeURIComponent(SITE.branch)}&t=${Date.now()}`), {
+    headers,
     cache: "no-store",
   });
-  if (!response.ok) throw new GitHubError(`读取远端内容失败（${response.status}）`, response.status, "read_failed");
-  return response;
 }
 
-export async function fetchRemotePosts(): Promise<Post[]> {
-  const response = await fetchRawFile(POSTS_PATH);
+async function fetchRawCdn(filePath: string): Promise<Response> {
+  // raw.githubusercontent.com is fast and unauthenticated, but caches for up to 5 minutes.
+  return fetch(rawUrl(filePath, true), { cache: "no-store" });
+}
+
+/**
+ * Fetch a content JSON file, preferring the GitHub Contents API (always the latest
+ * commit). Falls back to the raw CDN when unauthenticated API rate limits are hit
+ * or the API is unreachable.
+ */
+async function fetchContentFile(filePath: string, token?: string | null): Promise<Response> {
+  if (!REPO_READY) throw new GitHubError("尚未配置内容仓库。", 0, "not_configured");
+  let response: Response | null = null;
+  try {
+    response = await fetchApiRaw(filePath, token);
+  } catch {
+    response = null;
+  }
+  if (response && response.ok) return response;
+  try {
+    response = await fetchRawCdn(filePath);
+  } catch {
+    response = null;
+  }
+  if (response && response.ok) return response;
+  const status = response?.status ?? 0;
+  throw new GitHubError(`读取远端内容失败（${status || "网络错误"}）`, status, "read_failed");
+}
+
+export async function fetchRemotePosts(token?: string | null): Promise<Post[]> {
+  const response = await fetchContentFile(POSTS_PATH, token);
   const data: unknown = await response.json();
   return parsePosts(data);
 }
 
-export async function fetchRemoteAbout(): Promise<AboutData> {
-  const response = await fetchRawFile(ABOUT_PATH);
+export async function fetchRemoteAbout(token?: string | null): Promise<AboutData> {
+  const response = await fetchContentFile(ABOUT_PATH, token);
   const data: unknown = await response.json();
   return normalizeAbout(data);
 }

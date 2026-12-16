@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { fetchRemoteAbout, fetchRemotePosts } from "@/lib/github-client";
 import { REPO_READY } from "@/lib/site";
 import type { AboutData, Post } from "@/lib/types";
+import { useAuth } from "./AuthProvider";
 
 interface ContentContextValue {
   posts: Post[];
@@ -52,6 +53,7 @@ export default function ContentProvider({
   initialAbout: AboutData;
   children: ReactNode;
 }) {
+  const { token } = useAuth();
   const [posts, setPosts] = useState<Post[]>(initialPosts);
   const [about, setAbout] = useState<AboutData>(initialAbout);
   const [remoteChecked, setRemoteChecked] = useState(!REPO_READY);
@@ -64,14 +66,17 @@ export default function ContentProvider({
     }
     setSyncing(true);
     try {
-      const [postsResult, aboutResult] = await Promise.allSettled([fetchRemotePosts(), fetchRemoteAbout()]);
+      const [postsResult, aboutResult] = await Promise.allSettled([
+        fetchRemotePosts(token),
+        fetchRemoteAbout(token),
+      ]);
       if (postsResult.status === "fulfilled") setPosts(postsResult.value);
       if (aboutResult.status === "fulfilled") setAbout(aboutResult.value);
     } finally {
       setRemoteChecked(true);
       setSyncing(false);
     }
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     void refresh();
