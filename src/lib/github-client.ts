@@ -78,27 +78,53 @@ async function fetchRawCdn(filePath: string): Promise<Response> {
   return fetch(rawUrl(filePath, true), { cache: "no-store" });
 }
 
+const RATE_LIMIT_KEY = "lp-gh-rl-reset";
+
+function apiRateLimitedUntil(): number {
+  try {
+    const raw = window.sessionStorage.getItem(RATE_LIMIT_KEY);
+    return raw ? Number(raw) || 0 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function rememberRateLimit(response: Response) {
+  const remaining = response.headers.get("x-ratelimit-remaining");
+  const reset = response.headers.get("x-ratelimit-reset");
+  if (response.status === 403 && remaining === "0" && reset) {
+    try {
+      window.sessionStorage.setItem(RATE_LIMIT_KEY, String(Number(reset) * 1000 + 5000));
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
 /**
- * Fetch a content JSON file.
- * - Owner (token present): GitHub Contents API first — always the latest commit,
- *   authenticated quota (5000/h), so edits are visible immediately after reload.
- * - Visitors: raw CDN first — fast, unauthenticated, no rate-limit console noise;
- *   falls back to the Contents API if the raw CDN is unreachable.
- *   (raw.githubusercontent.com may cache a file for up to 5 minutes after a commit.)
+ * Fetch a content JSON file, preferring the GitHub Contents API because it
+ * always reflects the latest commit (raw.githubusercontent.com caches for up
+ * to 5 minutes). When the unauthenticated API quota (60/h per IP) is used up,
+ * fall back to the raw CDN and skip the API for the rest of that window in
+ * this tab so visitors don't get repeated failed requests.
  */
 async function fetchContentFile(filePath: string, token?: string | null): Promise<Response> {
   if (!REPO_READY) throw new GitHubError("尚未配置内容仓库。", 0, "not_configured");
   let response: Response | null = null;
   let status = 0;
-  if (token) {
+
+  const skipApi = !token && Date.now() < apiRateLimitedUntil();
+  if (!skipApi) {
     try {
       response = await fetchApiRaw(filePath, token);
       status = response.status;
       if (response.ok) return response;
+      if (!token) rememberRateLimit(response);
     } catch {
       response = null;
     }
   }
+
   try {
     response = await fetchRawCdn(filePath);
     status = response.status;
@@ -106,15 +132,7 @@ async function fetchContentFile(filePath: string, token?: string | null): Promis
   } catch {
     response = null;
   }
-  if (!token) {
-    try {
-      response = await fetchApiRaw(filePath);
-      status = response.status;
-      if (response.ok) return response;
-    } catch {
-      response = null;
-    }
-  }
+
   throw new GitHubError(`读取远端内容失败（${status || "网络错误"}）`, status, "read_failed");
 }
 

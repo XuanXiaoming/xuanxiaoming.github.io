@@ -70,6 +70,52 @@ def collect_app_chars() -> Counter:
     return counter
 
 
+def collect_home_chars() -> Counter:
+    """Characters rendered on the home page: UI copy, about page, post titles/excerpts/tags.
+
+    Kept separate from full post bodies so the first slices cover almost everything
+    visible above the fold and in the article list, instead of being diluted by
+    characters that only appear deep inside long technical posts.
+    """
+    import json
+
+    counter: Counter = Counter()
+    roots = [os.path.join(ROOT, "src"), os.path.join(ROOT, "content")]
+    for base in roots:
+        if not os.path.isdir(base):
+            continue
+        for dirpath, _dirs, files in os.walk(base):
+            for name in files:
+                if name == "posts.json" or not name.endswith((".json", ".tsx", ".ts", ".css", ".md")):
+                    continue
+                if name == "fonts.css":
+                    continue
+                try:
+                    with open(os.path.join(dirpath, name), encoding="utf-8") as fh:
+                        text = fh.read()
+                except OSError:
+                    continue
+                for ch in text:
+                    if ord(ch) > 0x7F and ch not in "\u200b\ufeff":
+                        counter[ch] += 1
+    try:
+        with open(os.path.join(ROOT, "content", "posts.json"), encoding="utf-8") as fh:
+            posts = json.load(fh)
+        for post in posts:
+            visible = " ".join([
+                str(post.get("title", "")),
+                str(post.get("excerpt", "")),
+                str(post.get("author", "")),
+                " ".join(post.get("tags", []) or []),
+            ])
+            for ch in visible:
+                if ord(ch) > 0x7F:
+                    counter[ch] += 6
+    except (OSError, ValueError, TypeError):
+        pass
+    return counter
+
+
 def take(items, size):
     out = []
     it = iter(items)
@@ -146,23 +192,30 @@ def main():
     ]
     add_chunk([cp for cp in sorted(cmap) if any(a <= cp <= b for a, b in base_ranges)])
 
+    # 2) Home-page slices: UI copy, about page, titles / excerpts / tags of every post.
+    home = collect_home_chars()
+    home_hot = [ch for ch, _ in home.most_common() if ord(ch) in cmap and ord(ch) not in assigned]
+    for group in take(home_hot, 260):
+        add_chunk([ord(c) for c in group])
+
     # 1) Kana kept apart so Chinese pages don't download it.
     add_chunk([cp for cp in sorted(cmap) if 0x3040 <= cp <= 0x30FF or 0x31F0 <= cp <= 0x31FF])
 
-    # 2) Hot slices: characters used by this site's copy and UI.
+    # 3) Remaining characters used anywhere in the site's copy and post bodies.
     app = collect_app_chars()
     hot = [ch for ch, _ in app.most_common() if ord(ch) in cmap and ord(ch) not in assigned]
     for group in take(hot, 300):
         add_chunk([ord(c) for c in group])
 
-    # 3) Other frequently used Han characters, in rough frequency order.
+    # 4) Other frequently used Han characters, in rough frequency order.
     common = [ch for ch in COMMON_HAN if ord(ch) in cmap and ord(ch) not in assigned]
     for group in take(common, 360):
         add_chunk([ord(c) for c in group])
 
-    # 4) Everything else, by code point, in larger cold slices.
+    # 5) Everything else, by code point, in smaller cold slices so a rare glyph
+    #    in a title doesn't pull a large file.
     rest = [cp for cp in sorted(cmap) if cp not in assigned]
-    for group in take(rest, 640):
+    for group in take(rest, 320):
         add_chunk(group)
 
     os.makedirs(OUT_DIR, exist_ok=True)

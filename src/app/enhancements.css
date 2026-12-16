@@ -650,6 +650,13 @@ samp {
   }
 }
 
+/* Off-screen article cards skip layout/paint/font work until scrolled near. */
+.post-item,
+.filtered-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 280px;
+}
+
 /* ---------- prose additions ---------- */
 .prose h2 {
   display: inline-block;
