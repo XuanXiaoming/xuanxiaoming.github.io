@@ -1,7 +1,7 @@
 import { makeExcerpt } from "./markdown";
 import type { Post } from "./types";
 
-export const DEFAULT_AUTHOR = "阿墨";
+export const DEFAULT_AUTHOR = "小明";
 export const MAX_TAGS = 6;
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,80}$/;

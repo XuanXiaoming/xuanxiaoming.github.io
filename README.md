@@ -1,14 +1,14 @@
-# 活版印字 · Typography
+# 晓明的博客
 
-墨蓝方格纸 + 印章式侧栏的活版印字风格博客。基于 **Next.js 16（App Router）静态导出**，直接部署到 GitHub Pages；无服务器、无数据库。
+墨蓝方格纸 + 印章式侧栏风格的静态个人博客。基于 **Next.js 16（App Router）静态导出**，直接部署到 GitHub Pages；无服务器、无数据库。
 
 ## 特性
 
-- **文章与写作**：首页排字台可在页面内撰写、预览、发布、编校与撤下博文；正文支持标题、引用、列表、缩进与围栏代码块、图片与行内格式。
+- **文章与写作**：首页每页显示 5 篇文章并带翻页；排字台可在页面内撰写、预览、发布、编校与撤下博文；正文支持标题、引用、列表、缩进与围栏代码块、图片与行内格式。
 - **作者登录**：GitHub OAuth 登录（与 Gitalk 共用登录态），只有管理员账号能看到编辑入口并调用 GitHub API 写入内容。
 - **图片**：编辑器与头像在选择后由浏览器压缩（最长边 1600px / 头像 512px，WebP），上传到仓库 `public/uploads/...`；博文图片按宽高比占位、懒加载。
 - **评论**：Gitalk，每条博文对应一个 GitHub Issue。
-- **关于页**：内容由 `content/about.json` 驱动；作者可在页内编辑文字、上传头像、维护「博客迁移记录」与运行计时器启动时间。
+- **关于页**：内容由 `content/about.json` 驱动；作者可在页内编辑文字、上传头像、修改侧栏标语（可自由换行）、维护「博客迁移记录」与运行计时器启动时间。
 - **主题**：自动 / 白天 / 夜间三态切换（跟随系统或手动指定，记忆在本地）。
 - **字体**：全站统一使用「霞鹜新晰黑 屏幕阅读版 补全」，按 `unicode-range` 切成 76 个 WOFF2 分片按需加载。
 - **动效**：页面进入、路由进度线、排字台展开、发布 FLIP 重排、标签筛选、编辑抽屉、Toast、弹窗；支持 `prefers-reduced-motion`。
@@ -64,7 +64,7 @@ scripts/
 - **运行时**：作者登录后优先用带 token 的 GitHub Contents API 读取最新内容，访客优先走 raw CDN（失败回退 API）。
 - **写入**：发布 / 编校 / 撤下 / 编辑关于页均通过 GitHub Contents API 提交到仓库，无需重新构建。
 - **图片路径**：博文 `public/uploads/YYYY/MM/<hash>.<ext>`，头像 `public/uploads/avatars/<hash>.<ext>`；通过 `raw.githubusercontent.com` 访问。
-- **关于页字段**：`profile`（含 `avatar`）、`sections`、`facts`、`migration`（`startDate` 计时器启动日期 + `records` 迁移记录）、`contact`。
+- **关于页字段**：`profile`（含 `avatar`、`tagline`）、`sections`、`facts`、`migration`（`startDate` 计时器启动日期 + `records` 迁移记录）、`contact`。
 
 ## 部署到 GitHub Pages
 

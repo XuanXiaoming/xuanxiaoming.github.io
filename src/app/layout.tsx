@@ -14,10 +14,10 @@ import "./enhancements.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "活版印字 · Typography",
-    template: "%s · 活版印字",
+    default: "晓明的博客",
+    template: "%s · 晓明的博客",
   },
-  description: "活版印字：一个以字为业的个人博客，收录现代文学与随笔的阅读笔记。",
+  description: "晓明的博客：平时做运维开发，顺手记点技术笔记和生活里的小事。",
 };
 
 export const viewport: Viewport = {

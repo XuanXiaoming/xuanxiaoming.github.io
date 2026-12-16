@@ -269,6 +269,19 @@ export default function AboutEditor({ open, data, onClose, onSave }: AboutEditor
               />
             </div>
             <div className="field">
+              <label htmlFor="ab-tagline">
+                侧栏标语<span className="opt">每行一句，最多 4 行；换不换行由你决定</span>
+              </label>
+              <textarea
+                id="ab-tagline"
+                name="tagline"
+                rows={2}
+                value={(draft.profile.tagline ?? []).join("\n")}
+                onChange={(e) => patchProfile({ tagline: e.target.value.split("\n") })}
+                placeholder={"重新发现\n文字之美"}
+              />
+            </div>
+            <div className="field">
               <label htmlFor="ab-intro">
                 介绍段落<span className="opt">每行一段</span>
               </label>

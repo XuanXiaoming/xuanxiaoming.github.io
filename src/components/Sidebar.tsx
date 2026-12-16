@@ -1,21 +1,19 @@
 import Link from "next/link";
 import { GithubIcon, MailIcon, SteamIcon } from "./Icons";
+import SideTagline from "./SideTagline";
 import ThemeToggle from "./ThemeToggle";
 
 export default function Sidebar() {
   return (
     <aside className="sidebar" aria-label="站点侧栏">
-      <Link className="seal" href="/" aria-label="活版印字，返回首页">
-        <span className="seal-zh">活版印字</span>
+      <Link className="seal" href="/" aria-label="晓明的博客，返回首页">
+        <span className="seal-zh">晓明的博客</span>
         <span className="seal-en" lang="en">
-          Typography
+          Ming&apos;s Blog
         </span>
       </Link>
       <div className="side-info">
-        <p className="side-tagline">
-          <Link href="/">重新发现</Link>
-          <Link href="/">文字之美</Link>
-        </p>
+        <SideTagline />
         <ThemeToggle />
         <div className="social" aria-label="联系与社交链接">
           <a href="mailto:825485548@qq.com" aria-label="邮箱：825485548@qq.com" title="邮箱：825485548@qq.com">
@@ -41,7 +39,7 @@ export default function Sidebar() {
           </a>
         </div>
         <footer className="side-foot">
-          <p>© 2026 活版印字</p>
+          <p>© 2026 晓明的博客</p>
         </footer>
       </div>
     </aside>

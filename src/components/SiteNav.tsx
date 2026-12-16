@@ -30,7 +30,7 @@ export default function SiteNav() {
   return (
     <nav className="site-nav" aria-label="主导航">
       <Link className="brand" href="/">
-        活版印字
+        晓明的博客
       </Link>
       <div className="nav-links">
         {LINKS.map((link) => (

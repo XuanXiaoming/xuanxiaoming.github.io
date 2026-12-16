@@ -4,23 +4,24 @@ const ICONS: ContactIcon[] = ["mail", "github", "steam", "x", "link"];
 
 export const DEFAULT_ABOUT: AboutData = {
   profile: {
-    monogram: "墨",
-    monogramSub: "MY SEAL",
-    greeting: "你好，我是阿墨",
-    role: "写作者 · 排版爱好者 · 活版印字主理人",
+    monogram: "明",
+    monogramSub: "MING",
+    greeting: "你好，我是小明",
+    role: "运维开发 · 偶尔写点东西",
+    tagline: ["重新发现", "文字之美"],
     intro: [
-      "白天和文字打交道，晚上在旧书与铅字之间消磨时间。开这个博客，是想把那些读过的、被击中的句子，认认真真排好版，留在一个不慌不忙的地方。",
+      "网名小明，也叫 Almost。现在做运维开发，平时跟 Linux、数据库和各种脚本打交道。",
     ],
     avatar: "",
   },
   sections: [
     {
       title: "关于本站",
-      paragraphs: ["「活版印字」取名自活字印刷：一个一个铅字排成版面，油墨压进纸里，字便有了分量。"],
+      paragraphs: ["这里是我从 2014 年开始折腾的个人博客，中间换过好几个地方，现在搬到了 GitHub Pages。"],
       bullets: [],
     },
   ],
-  facts: [{ label: "常驻", value: "杭州" }],
+  facts: [{ label: "常驻", value: "安徽合肥" }],
   migration: {
     startDate: "2020-01-13",
     records: [
@@ -29,12 +30,12 @@ export const DEFAULT_ABOUT: AboutData = {
       { year: "2016", text: "10 月迁入 CSDN 博客。" },
       { year: "2017", text: "3 月迁入 Jekyll，托管于 GitHub Pages。" },
       { year: "2020", text: "1 月迁入 Hexo，托管于 GitHub Pages。" },
-      { year: "2026", text: "迁入「活版印字」，以 Next.js 静态站重新排版，继续托管于 GitHub Pages。" },
+      { year: "2026", text: "迁入「晓明的博客」，用 Next.js 重写成静态站，继续托管于 GitHub Pages。" },
     ],
   },
   contact: {
     title: "联系我",
-    intro: "读后有感、发现错字，或只是想聊聊某篇文章，都欢迎来信。",
+    intro: "想聊什么直接发邮件，或者加个 Steam 好友也行。",
     links: [
       { label: "825485548@qq.com", href: "mailto:825485548@qq.com", icon: "mail" },
       { label: "GitHub", href: "https://github.com/XuanXiaoming", icon: "github" },
@@ -118,6 +119,10 @@ export function normalizeAbout(raw: unknown): AboutData {
       monogramSub: str(profile.monogramSub, 20) || DEFAULT_ABOUT.profile.monogramSub,
       greeting: str(profile.greeting, 48) || DEFAULT_ABOUT.profile.greeting,
       role: str(profile.role, 96),
+      tagline: (() => {
+        const lines = strList(profile.tagline, 4, 24);
+        return lines.length ? lines : DEFAULT_ABOUT.profile.tagline;
+      })(),
       intro: strList(profile.intro, 8, 600),
       avatar: safeAvatar(str(profile.avatar, 600)),
     },

@@ -49,6 +49,8 @@ export interface AboutData {
     monogramSub: string;
     greeting: string;
     role: string;
+    /** Sidebar slogan lines (each entry renders on its own line). */
+    tagline: string[];
     intro: string[];
     avatar: string;
   };

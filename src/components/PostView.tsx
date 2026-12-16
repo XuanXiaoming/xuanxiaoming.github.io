@@ -28,9 +28,9 @@ export default function PostView() {
   const post = slug ? posts.find((p) => p.slug === slug) || null : null;
 
   useEffect(() => {
-    if (post) document.title = `${post.title} · 活版印字`;
+    if (post) document.title = `${post.title} · 晓明的博客`;
     return () => {
-      document.title = "活版印字 · Typography";
+      document.title = "晓明的博客";
     };
   }, [post]);
 

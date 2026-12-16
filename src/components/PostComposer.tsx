@@ -37,7 +37,7 @@ const BODY_PLACEHOLDER = `在这里开始写……
 export default function PostComposer({ open, editing, onCancel, onSave }: PostComposerProps) {
   const { token } = useAuth();
   const [title, setTitle] = useState("");
-  const [author, setAuthor] = useState("阿墨");
+  const [author, setAuthor] = useState("小明");
   const [tagsInput, setTagsInput] = useState("");
   const [body, setBody] = useState("");
   const [excerpt, setExcerpt] = useState("");
@@ -62,7 +62,7 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
   useEffect(() => {
     if (!open) return;
     setTitle(editing?.title ?? "");
-    setAuthor(editing?.author ?? "阿墨");
+    setAuthor(editing?.author ?? "小明");
     setTagsInput(editing?.tags?.join("，") ?? "");
     setBody(editing?.body ?? "");
     setExcerpt(editing?.excerpt ?? "");
@@ -139,7 +139,7 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
     try {
       const input: ValidPostInput = {
         title: title.trim(),
-        author: author.trim() || "阿墨",
+        author: author.trim() || "小明",
         tags,
         body: body.trim(),
         excerpt: excerpt.trim() || undefined,
@@ -299,7 +299,7 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
                     setAuthor(e.target.value);
                     if (errors.author) setErrors((prev) => ({ ...prev, author: "" }));
                   }}
-                  placeholder="阿墨"
+                  placeholder="小明"
                   maxLength={24}
                   autoComplete="off"
                   aria-invalid={errors.author ? "true" : undefined}

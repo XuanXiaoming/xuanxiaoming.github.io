@@ -2,7 +2,7 @@
   "name": "letterpress-typography-blog",
   "version": "1.0.0",
   "private": true,
-  "description": "活版印字 · Typography — a letterpress-style personal blog, statically exported for GitHub Pages",
+  "description": "A personal blog with a letterpress-inspired design, statically exported for GitHub Pages",
   "scripts": {
     "dev": "node scripts/prepare.mjs && next dev",
     "build": "node scripts/prepare.mjs && next build",

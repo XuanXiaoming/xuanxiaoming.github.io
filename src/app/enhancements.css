@@ -1,5 +1,5 @@
 /* ============================================================
-   活版印字 · Typography — interactions, composer, editor, Gitalk
+   晓明的博客 — interactions, composer, editor, Gitalk
    Built on top of globals.css (the original site design).
    ============================================================ */
 
@@ -647,6 +647,90 @@ samp {
     opacity: 1;
     transform: translate3d(0, 0, 0);
     box-shadow: 0 0 0 14px rgba(var(--ink-rgb), 0);
+  }
+}
+
+/* ---------- home pagination ---------- */
+.post-page {
+  animation: riseIn 460ms var(--ease-silk) backwards;
+}
+.post-list {
+  scroll-margin-top: 24px;
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-top: var(--s2);
+  padding-top: var(--s5);
+  border-top: 1px dashed rgba(var(--ink-rgb), 0.28);
+}
+.page-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 auto;
+}
+.page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid rgba(var(--ink-rgb), 0.45);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background-color 200ms var(--ease-soft), color 200ms var(--ease-soft),
+    border-color 200ms var(--ease-soft), transform 240ms var(--ease-silk);
+}
+.page-btn:hover:not(:disabled):not([aria-current="page"]) {
+  background: rgba(var(--ink-rgb), 0.08);
+  border-color: var(--ink);
+  color: var(--ink-strong);
+  transform: translate3d(0, -1px, 0);
+}
+.page-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+.page-btn .od-icon {
+  --od-icon-size: 15px;
+}
+.page-num {
+  min-width: 40px;
+  padding: 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+.page-num[aria-current="page"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper-solid);
+  cursor: default;
+}
+.page-arrow {
+  padding: 0 14px;
+}
+@media (max-width: 560px) {
+  .pagination {
+    justify-content: center;
+  }
+  .page-numbers {
+    order: -1;
+    flex-basis: 100%;
+    justify-content: center;
+  }
+  .page-arrow {
+    flex: 1 1 0;
   }
 }
 

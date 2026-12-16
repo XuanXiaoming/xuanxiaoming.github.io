@@ -11,13 +11,15 @@ import { savePosts } from "@/lib/github-client";
 import type { Post } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 import { useContent } from "./ContentProvider";
-import { CloseIcon, CommentIcon, PlusIcon } from "./Icons";
+import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, CommentIcon, PlusIcon } from "./Icons";
 import PostComposer from "./PostComposer";
 import { showToast } from "./ToastHost";
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
+
+const PAGE_SIZE = 5;
 
 export default function HomeFeed() {
   const { session, token } = useAuth();
@@ -27,6 +29,7 @@ export default function HomeFeed() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Post | null>(null);
   const [freshSlug, setFreshSlug] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
 
   const listRef = useRef<HTMLElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -123,11 +126,20 @@ export default function HomeFeed() {
         });
       }
 
+      const targetPage =
+        mode === "create"
+          ? 1
+          : Math.min(
+              Math.max(1, Math.ceil(next.length / PAGE_SIZE)),
+              Math.floor(Math.max(0, next.findIndex((p) => p.slug === post.slug)) / PAGE_SIZE) + 1,
+            );
+
       flushSync(() => {
         setPosts(next);
         setOpen(false);
         setEditing(null);
         setFreshSlug(post.slug);
+        setPage(targetPage);
       });
 
       if (list && !prefersReducedMotion()) {
@@ -171,13 +183,32 @@ export default function HomeFeed() {
     [token, posts, commitPublished],
   );
 
+  const totalPages = Math.max(1, Math.ceil(posts.length / PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const pagedPosts = posts.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const goToPage = useCallback(
+    (target: number) => {
+      const clamped = Math.min(Math.max(1, target), totalPages);
+      if (clamped === safePage) return;
+      setPage(clamped);
+      window.requestAnimationFrame(() => {
+        listRef.current?.scrollIntoView({
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+          block: "start",
+        });
+      });
+    },
+    [safePage, totalPages],
+  );
+
   return (
     <>
       <header className="page-head">
-        <p className="page-kicker">Typography · Letterpress Journal</p>
-        <h1 className="page-title">字里行间，重新发现文字之美</h1>
+        <p className="page-kicker">Ming&apos;s Blog · 技术笔记与生活记录</p>
+        <h1 className="page-title">晓明的博客</h1>
         <p className="page-lead">
-          一方小小的活字，排出旧日文章的呼吸。这里收录名家短篇与读书笔记，慢一点读，字就有了分量。
+          平时做运维开发，顺手把工作里踩过的坑、查过的资料记在这里。也有几篇是 2014 年以来攒下的老文章，写得一般，但都是真的。
         </p>
       </header>
 
@@ -223,8 +254,9 @@ export default function HomeFeed() {
           <div className="empty-state">
             <p>{canEdit ? "还没有文章，点上面的「新排一篇」开始吧。" : "还没有文章，敬请期待。"}</p>
           </div>
-        ) : null}
-        {posts.map((post, index) => (
+        ) : (
+          <div className="post-page" key={safePage}>
+            {pagedPosts.map((post, index) => (
           <article
             key={post.slug}
             className={`post-item${freshSlug === post.slug ? " is-fresh" : ""}`}
@@ -258,8 +290,47 @@ export default function HomeFeed() {
               </div>
             ) : null}
           </article>
-        ))}
+            ))}
+          </div>
+        )}
       </section>
+
+      {totalPages > 1 ? (
+        <nav className="pagination" aria-label="文章分页">
+          <button
+            type="button"
+            className="page-btn page-arrow"
+            onClick={() => goToPage(safePage - 1)}
+            disabled={safePage <= 1}
+          >
+            <ArrowLeftIcon />
+            <span>上一页</span>
+          </button>
+          <div className="page-numbers">
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+              <button
+                key={n}
+                type="button"
+                className="page-btn page-num"
+                aria-current={n === safePage ? "page" : undefined}
+                aria-label={`第 ${n} 页`}
+                onClick={() => goToPage(n)}
+              >
+                {String(n).padStart(2, "0")}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="page-btn page-arrow"
+            onClick={() => goToPage(safePage + 1)}
+            disabled={safePage >= totalPages}
+          >
+            <span>下一页</span>
+            <ArrowRightIcon />
+          </button>
+        </nav>
+      ) : null}
     </>
   );
 }
