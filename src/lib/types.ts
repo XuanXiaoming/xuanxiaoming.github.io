@@ -1,0 +1,63 @@
+export interface Post {
+  slug: string;
+  title: string;
+  author: string;
+  date: string; // YYYY-MM-DD
+  tags: string[];
+  excerpt: string;
+  body: string; // Markdown-ish source
+  createdAt: string; // ISO
+  updatedAt: string; // ISO
+}
+
+export interface PostInput {
+  title: string;
+  author: string;
+  tags: string[];
+  body: string;
+  excerpt?: string;
+  date?: string;
+}
+
+export type ContactIcon = "mail" | "github" | "x" | "link";
+
+export interface AboutSection {
+  title: string;
+  paragraphs: string[];
+  bullets: string[];
+}
+
+export interface SessionInfo {
+  canEdit: boolean;
+  login: string | null;
+  avatarUrl: string | null;
+  authConfigured: boolean;
+}
+
+export interface GitalkRuntimeConfig {
+  owner: string;
+  repo: string;
+  clientID: string;
+  clientSecret: string;
+  admin: string[];
+  proxy: string;
+}
+
+export interface AboutData {
+  profile: {
+    monogram: string;
+    monogramSub: string;
+    greeting: string;
+    role: string;
+    intro: string[];
+    avatar: string;
+  };
+  sections: AboutSection[];
+  facts: { label: string; value: string }[];
+  timeline: { year: string; text: string }[];
+  contact: {
+    title: string;
+    intro: string;
+    links: { label: string; href: string; icon: ContactIcon }[];
+  };
+}

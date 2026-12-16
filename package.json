@@ -1,0 +1,25 @@
+{
+  "name": "letterpress-typography-blog",
+  "version": "1.0.0",
+  "private": true,
+  "description": "活版印字 · Typography — a letterpress-style personal blog, statically exported for GitHub Pages",
+  "scripts": {
+    "dev": "node scripts/prepare.mjs && next dev",
+    "build": "node scripts/prepare.mjs && next build",
+    "preview": "node scripts/serve-out.mjs 3000",
+    "typecheck": "tsc --noEmit",
+    "fonts": "python scripts/build-font-slices.py"
+  },
+  "dependencies": {
+    "gitalk": "1.8.0",
+    "next": "16.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -1,0 +1,25 @@
+# 依赖与构建产物
+/node_modules
+/.next
+/out
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# 本地环境变量（含 OAuth 凭据，不要提交）
+.env
+.env.local
+.env.*.local
+
+# 字体切片构建中间产物与自动生成文件
+/.font-tmp
+/src/app/fonts.generated.css
+
+# Open Design 本地元数据
+/.file-versions
+/.od-frames
+/.od-skills
+
+# 系统文件
+.DS_Store
+Thumbs.db

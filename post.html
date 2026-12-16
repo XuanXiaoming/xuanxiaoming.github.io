@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>博文 · 活版印字</title>
+<meta name="description" content="活版印字博文页：阅读文章全文并参与评论。">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body data-page="post">
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="shell">
+
+  <main class="main-col" id="main">
+    <nav class="site-nav" aria-label="主导航">
+      <a class="brand" href="index.html">活版印字</a>
+      <div class="nav-links">
+        <a href="index.html">首页</a>
+        <a href="tags.html">标签</a>
+        <a href="about.html">关于</a>
+      </div>
+    </nav>
+
+    <article>
+      <header class="article-head">
+        <h1 class="article-title" id="post-title">背影</h1>
+        <p class="article-meta">
+          <span id="post-author">作者：朱自清</span>
+          <span class="dot" aria-hidden="true">·</span>
+          <span id="post-date">发布于 2026-11-18</span>
+        </p>
+      </header>
+
+      <div class="prose" id="post-body">
+        <p>本文内容需要启用脚本后查看。你也可以返回<a href="index.html">首页</a>浏览文章列表。</p>
+      </div>
+
+      <footer class="article-footer">
+        <div class="od-cluster" aria-label="文章标签">
+          <span class="label">标签</span>
+          <div class="post-tags" id="post-tags"></div>
+        </div>
+      </footer>
+    </article>
+
+    <nav class="post-nav" aria-label="相邻文章">
+      <a class="prev" id="nav-prev" href="post.html">
+        <span class="dir">上一篇</span>
+        <span class="name"></span>
+      </a>
+      <a class="next" id="nav-next" href="post.html">
+        <span class="dir">下一篇</span>
+        <span class="name"></span>
+      </a>
+    </nav>
+
+    <section class="comments" id="comments" aria-labelledby="comments-title">
+      <h2 class="section-title" id="comments-title">评论<span class="num" data-comment-count>3</span></h2>
+
+      <p class="comment-empty" id="comment-empty" hidden>还没有评论，来做第一个留言的人吧。</p>
+      <ol class="comment-list" id="comment-list"></ol>
+
+      <form class="comment-form" id="comment-form" novalidate>
+        <h3>写一条评论</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label for="cf-name">昵称<span class="req" aria-hidden="true">*</span></label>
+            <input id="cf-name" name="name" type="text" autocomplete="nickname" maxlength="40" aria-describedby="err-name" required>
+            <p class="error" id="err-name" hidden></p>
+          </div>
+          <div class="field">
+            <label for="cf-email">邮箱<span class="opt">选填，不会公开</span></label>
+            <input id="cf-email" name="email" type="email" autocomplete="email" aria-describedby="cf-email-hint">
+            <p class="hint" id="cf-email-hint">仅用于头像识别，本站示例不会上传任何信息。</p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="cf-content">评论内容<span class="req" aria-hidden="true">*</span></label>
+          <textarea id="cf-content" name="content" rows="5" maxlength="500" aria-describedby="err-content cf-counter" required></textarea>
+          <p class="error" id="err-content" hidden></p>
+          <p class="counter" id="cf-counter" aria-live="off">0 / 500</p>
+        </div>
+        <div class="form-actions">
+          <button class="btn" type="submit" id="cf-submit">发布评论</button>
+          <p class="form-note">带 <span aria-hidden="true" style="color:var(--danger);font-weight:700">*</span> 为必填项。评论仅保存在当前页面会话中。</p>
+        </div>
+        <div class="form-status" id="comment-status" role="status" aria-live="polite" hidden></div>
+      </form>
+    </section>
+  </main>
+
+  <aside class="sidebar" aria-label="站点侧栏">
+    <a class="seal" href="index.html" aria-label="活版印字，返回首页">
+      <span class="seal-zh">活版印字</span>
+      <span class="seal-en" lang="en">Typography</span>
+    </a>
+    <div class="side-info">
+      <p class="side-tagline">
+        <a href="index.html">重新发现</a>
+        <a href="index.html">文字之美</a>
+      </p>
+      <div class="social" aria-label="社交链接">
+        <a href="about.html#contact" aria-label="联系作者" title="联系作者"><svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></a>
+        <a href="https://github.com" aria-label="GitHub" title="GitHub" rel="noopener noreferrer"><svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg></a>
+        <a href="https://x.com" aria-label="X（推特）" title="X" rel="noopener noreferrer"><svg class="od-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l16 16"/><path d="M20 4L4 20"/></svg></a>      </div>
+      <footer class="side-foot">
+        <p>© 2026 活版印字</p>
+        <p><a href="about.html">关于作者</a> · <a href="tags.html">全部标签</a></p>
+      </footer>
+    </div>
+  </aside>
+
+</div>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
