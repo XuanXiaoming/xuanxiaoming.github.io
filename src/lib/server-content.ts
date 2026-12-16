@@ -14,7 +14,10 @@ const CONTENT_DIR = path.join(process.cwd(), "content");
 export async function getInitialPosts(): Promise<Post[]> {
   try {
     const raw = await fs.readFile(path.join(CONTENT_DIR, "posts.json"), "utf8");
-    return parsePosts(JSON.parse(raw));
+    // Only list metadata is embedded in the static HTML. Bodies can be hundreds
+    // of KB across all posts; they are fetched at runtime so the page payload
+    // stays small and first paint / hydration stay fast.
+    return parsePosts(JSON.parse(raw)).map((post) => ({ ...post, body: "" }));
   } catch (error) {
     console.warn("[content] failed to read content/posts.json:", (error as Error).message);
     return [];

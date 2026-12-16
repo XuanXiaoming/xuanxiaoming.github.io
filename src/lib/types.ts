@@ -19,7 +19,7 @@ export interface PostInput {
   date?: string;
 }
 
-export type ContactIcon = "mail" | "github" | "x" | "link";
+export type ContactIcon = "mail" | "github" | "steam" | "x" | "link";
 
 export interface AboutSection {
   title: string;
@@ -54,7 +54,11 @@ export interface AboutData {
   };
   sections: AboutSection[];
   facts: { label: string; value: string }[];
-  timeline: { year: string; text: string }[];
+  migration: {
+    /** Date the running-time counter counts from (YYYY-MM-DD). */
+    startDate: string;
+    records: { year: string; text: string }[];
+  };
   contact: {
     title: string;
     intro: string;

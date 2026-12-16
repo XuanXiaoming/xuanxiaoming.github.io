@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { MouseEvent } from "react";
 import { useAuth } from "./AuthProvider";
 import { GithubIcon, PenIcon } from "./Icons";
 
@@ -14,6 +15,13 @@ const LINKS = [
 export default function SiteNav() {
   const pathname = usePathname();
   const { session, login, logout } = useAuth();
+
+  const handleWriteClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (pathname === "/") {
+      event.preventDefault();
+      window.dispatchEvent(new Event("lp-open-composer"));
+    }
+  };
 
   const isUnder = (href: string) => pathname === href || pathname.startsWith(href);
   const isActive = (href: string) =>
@@ -37,7 +45,7 @@ export default function SiteNav() {
         ))}
         {session.canEdit ? (
           <>
-            <Link className="nav-write" href="/?compose=1">
+            <Link className="nav-write" href="/?compose=1" onClick={handleWriteClick}>
               <PenIcon />
               <span>写文章</span>
             </Link>

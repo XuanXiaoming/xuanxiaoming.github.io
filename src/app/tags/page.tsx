@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import TagExplorer from "@/components/TagExplorer";
 
 export const metadata: Metadata = {
@@ -8,9 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function TagsPage() {
-  return (
-    <Suspense fallback={null}>
-      <TagExplorer />
-    </Suspense>
-  );
+  return <TagExplorer />;
 }

@@ -139,6 +139,32 @@ function renderBlocks(source: string): string {
       continue;
     }
 
+    // 4-space / tab indented code block (classic Markdown, common in migrated posts).
+    if (!para.length && !list && !quote.length && /^( {4}|\t)/.test(line)) {
+      const code: string[] = [];
+      while (i < lines.length) {
+        const current = lines[i];
+        if (/^( {4}|\t)/.test(current)) {
+          code.push(current.replace(/^( {4}|\t)/, ""));
+          i++;
+          continue;
+        }
+        if (!current.trim()) {
+          let j = i + 1;
+          while (j < lines.length && !lines[j].trim()) j++;
+          if (j < lines.length && /^( {4}|\t)/.test(lines[j])) {
+            code.push("");
+            i++;
+            continue;
+          }
+        }
+        break;
+      }
+      i--;
+      out.push(`<pre><code>${escapeHtml(code.join("\n").replace(/\s+$/, ""))}</code></pre>`);
+      continue;
+    }
+
     if (RE_HR.test(line)) {
       flushPara();
       flushList();
@@ -150,7 +176,9 @@ function renderBlocks(source: string): string {
     if (heading) {
       flushPara();
       flushList();
-      out.push(`<h3>${renderInline(heading[2])}</h3>`);
+      // Post titles are the page h1; content headings start at h2.
+      const level = Math.max(2, Math.min(4, heading[1].length));
+      out.push(`<h${level}>${renderInline(heading[2])}</h${level}>`);
       continue;
     }
 

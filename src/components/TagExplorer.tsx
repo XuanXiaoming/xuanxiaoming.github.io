@@ -1,22 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { withBase } from "@/lib/site";
 import { useContent } from "./ContentProvider";
 
 export default function TagExplorer() {
-  const searchParams = useSearchParams();
-  const queryTag = searchParams.get("tag");
   const { posts, remoteChecked } = useContent();
-  const [active, setActive] = useState<string | null>(queryTag);
+  const [active, setActive] = useState<string | null>(null);
   const cloudRef = useRef<HTMLDivElement>(null);
 
+  // Read ?tag= after mount so this page is fully prerendered into static HTML.
   useEffect(() => {
-    setActive(queryTag);
-  }, [queryTag]);
+    const read = () => setActive(new URLSearchParams(window.location.search).get("tag"));
+    read();
+    window.addEventListener("popstate", read);
+    return () => window.removeEventListener("popstate", read);
+  }, []);
 
   const counts = useMemo(() => {
     const map: Record<string, number> = {};

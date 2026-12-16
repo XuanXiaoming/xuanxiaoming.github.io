@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { savePosts } from "@/lib/github-client";
+import { lockBodyScroll } from "@/lib/scroll-lock";
 import { useAuth } from "./AuthProvider";
 import { useContent } from "./ContentProvider";
 import { TrashIcon } from "./Icons";
@@ -41,12 +42,11 @@ export default function PostDeleteButton({ slug, title }: PostDeleteButtonProps)
       if (event.key === "Escape") close();
     };
     document.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     const focusTimer = window.setTimeout(() => confirmRef.current?.focus(), 120);
     return () => {
+      unlockScroll();
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
       window.clearTimeout(focusTimer);
       window.clearTimeout(leaveTimer.current);
     };

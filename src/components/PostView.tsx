@@ -24,7 +24,7 @@ const GITALK_CONFIG: GitalkRuntimeConfig | null = AUTH_CONFIGURED
 export default function PostView() {
   const searchParams = useSearchParams();
   const slug = searchParams.get("slug") || "";
-  const { posts, remoteChecked } = useContent();
+  const { posts, remoteChecked, refresh } = useContent();
   const post = slug ? posts.find((p) => p.slug === slug) || null : null;
 
   useEffect(() => {
@@ -63,6 +63,38 @@ export default function PostView() {
             <Link className="btn" href="/">
               回到首页
             </Link>
+          )}
+        </div>
+      </>
+    );
+  }
+
+  if (!post.body) {
+    return (
+      <>
+        <header className="article-head">
+          <h1 className="article-title">{post.title}</h1>
+          <p className="article-meta">
+            <span>作者：{post.author}</span>
+            <span className="dot" aria-hidden="true">
+              ·
+            </span>
+            <span>发布于 {post.date}</span>
+          </p>
+        </header>
+        <div className="empty-state auth-state" role="status" aria-live="polite">
+          {!remoteChecked ? (
+            <>
+              <span className="ink-spinner is-dark auth-spinner" aria-hidden="true" />
+              <p>正在展开正文……</p>
+            </>
+          ) : (
+            <>
+              <p>正文没能从 GitHub 读取出来，请检查网络后重试。</p>
+              <button type="button" className="btn btn-ghost" onClick={() => void refresh()}>
+                重新加载
+              </button>
+            </>
           )}
         </div>
       </>

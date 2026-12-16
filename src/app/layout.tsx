@@ -29,8 +29,15 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const [initialPosts, initialAbout] = await Promise.all([getInitialPosts(), getInitialAbout()]);
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" suppressHydrationWarning>
       <head>
+        {/* Apply the saved theme before first paint to avoid a light/dark flash. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var m=localStorage.getItem('lp-theme')||'auto';var d=m==='dark'||(m==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}})();",
+          }}
+        />
         {/* Slice 000 = Latin & punctuation; slice 001 = characters used above the fold. */}
         <link rel="preload" href={withBase("/fonts/lxgw/lxgw-000.woff2")} as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href={withBase("/fonts/lxgw/lxgw-001.woff2")} as="font" type="font/woff2" crossOrigin="anonymous" />

@@ -25,7 +25,7 @@ const ContentContext = createContext<ContentContextValue>({
     profile: { monogram: "墨", monogramSub: "MY SEAL", greeting: "", role: "", intro: [], avatar: "" },
     sections: [],
     facts: [],
-    timeline: [],
+    migration: { startDate: "2020-01-13", records: [] },
     contact: { title: "联系我", intro: "", links: [] },
   },
   setPosts: () => {},

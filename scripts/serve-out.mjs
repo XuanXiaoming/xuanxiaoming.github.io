@@ -1,6 +1,6 @@
 // Zero-dependency static preview server for the exported `out/` directory.
 // Usage: node scripts/serve-out.mjs [port] [basePath]
-// Example (project pages): node scripts/serve-out.mjs 3000 /almost.github.io
+// Example (project pages): node scripts/serve-out.mjs 3000 /my-project
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";

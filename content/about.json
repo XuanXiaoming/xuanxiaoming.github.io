@@ -47,37 +47,53 @@
       "value": "每月至少两篇"
     }
   ],
-  "timeline": [
-    {
-      "year": "2019",
-      "text": "开始在本地写读书笔记，打印出来装订成册。"
-    },
-    {
-      "year": "2021",
-      "text": "学会一点网页排版，把纸质笔记搬到线上。"
-    },
-    {
-      "year": "2024",
-      "text": "整理旧文，重新校订，做成「活版印字」的前身。"
-    },
-    {
-      "year": "2026",
-      "text": "「活版印字」正式上线，继续慢慢写。"
-    }
-  ],
+  "migration": {
+    "startDate": "2020-01-13",
+    "records": [
+      {
+        "year": "2014",
+        "text": "年初启用网易博客，博客的诞辰忘了，大约就是这时候。"
+      },
+      {
+        "year": "2014",
+        "text": "年末，网易博客停止服务，博客迁至网易 Lofter。"
+      },
+      {
+        "year": "2016",
+        "text": "10 月迁入 CSDN 博客。"
+      },
+      {
+        "year": "2017",
+        "text": "3 月迁入 Jekyll，托管于 GitHub Pages。"
+      },
+      {
+        "year": "2020",
+        "text": "1 月迁入 Hexo，托管于 GitHub Pages。"
+      },
+      {
+        "year": "2026",
+        "text": "迁入「活版印字」，以 Next.js 静态站重新排版，继续托管于 GitHub Pages。"
+      }
+    ]
+  },
   "contact": {
     "title": "联系我",
-    "intro": "读后有感、发现错字，或只是想聊聊某篇文章，都欢迎来信。邮件一般三日内回复。",
+    "intro": "读后有感、发现错字，或只是想聊聊某篇文章，都欢迎来信或来 Steam 找我。",
     "links": [
       {
-        "label": "hello@example.com",
-        "href": "mailto:hello@example.com",
+        "label": "825485548@qq.com",
+        "href": "mailto:825485548@qq.com",
         "icon": "mail"
       },
       {
         "label": "GitHub",
-        "href": "https://github.com",
+        "href": "https://github.com/XuanXiaoming",
         "icon": "github"
+      },
+      {
+        "label": "Steam",
+        "href": "https://steamcommunity.com/id/Almost_2333/",
+        "icon": "steam"
       }
     ]
   }

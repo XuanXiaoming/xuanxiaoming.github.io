@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { GithubIcon, MailIcon, XIcon } from "./Icons";
+import { GithubIcon, MailIcon, SteamIcon } from "./Icons";
+import ThemeToggle from "./ThemeToggle";
 
 export default function Sidebar() {
   return (
@@ -15,15 +16,28 @@ export default function Sidebar() {
           <Link href="/">重新发现</Link>
           <Link href="/">文字之美</Link>
         </p>
-        <div className="social" aria-label="社交链接">
-          <Link href="/about/#contact" aria-label="联系作者" title="联系作者">
+        <ThemeToggle />
+        <div className="social" aria-label="联系与社交链接">
+          <a href="mailto:825485548@qq.com" aria-label="邮箱：825485548@qq.com" title="邮箱：825485548@qq.com">
             <MailIcon />
-          </Link>
-          <a href="https://github.com" aria-label="GitHub" title="GitHub" rel="noopener noreferrer">
+          </a>
+          <a
+            href="https://github.com/XuanXiaoming"
+            aria-label="GitHub"
+            title="GitHub"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <GithubIcon />
           </a>
-          <a href="https://x.com" aria-label="X（推特）" title="X" rel="noopener noreferrer">
-            <XIcon />
+          <a
+            href="https://steamcommunity.com/id/Almost_2333/"
+            aria-label="Steam"
+            title="Steam"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <SteamIcon />
           </a>
         </div>
         <footer className="side-foot">

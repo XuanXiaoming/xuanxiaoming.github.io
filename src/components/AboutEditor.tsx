@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { prepareImage, uploadImage } from "@/lib/image-client";
+import { lockBodyScroll } from "@/lib/scroll-lock";
 import type { AboutData, ContactIcon } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 import { CloseIcon, ImageIcon, PlusIcon, TrashIcon } from "./Icons";
@@ -10,6 +11,7 @@ import { CloseIcon, ImageIcon, PlusIcon, TrashIcon } from "./Icons";
 const ICON_OPTIONS: { value: ContactIcon; label: string }[] = [
   { value: "mail", label: "邮件" },
   { value: "github", label: "GitHub" },
+  { value: "steam", label: "Steam" },
   { value: "x", label: "X" },
   { value: "link", label: "普通链接" },
 ];
@@ -48,8 +50,7 @@ export default function AboutEditor({ open, data, onClose, onSave }: AboutEditor
     setUploading(false);
     setUploadProgress(0);
     setAvatarError("");
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockBodyScroll();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !busyRef.current) onCloseRef.current();
     };
@@ -58,7 +59,7 @@ export default function AboutEditor({ open, data, onClose, onSave }: AboutEditor
       panelRef.current?.querySelector<HTMLInputElement>("input, textarea")?.focus({ preventScroll: true });
     }, 280);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      unlockScroll();
       document.removeEventListener("keydown", onKey);
       window.clearTimeout(timer);
     };
@@ -392,49 +393,83 @@ export default function AboutEditor({ open, data, onClose, onSave }: AboutEditor
 
           <section className="editor-group">
             <div className="editor-group-head">
-              <h3>年表</h3>
+              <h3>博客迁移记录</h3>
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
-                onClick={() => setDraft((d) => ({ ...d, timeline: [...d.timeline, { year: "", text: "" }] }))}
+                onClick={() =>
+                  setDraft((d) => ({
+                    ...d,
+                    migration: { ...d.migration, records: [...d.migration.records, { year: "", text: "" }] },
+                  }))
+                }
               >
                 <PlusIcon />
                 <span>添加一条</span>
               </button>
             </div>
-            {draft.timeline.map((item, index) => (
+            <div className="field">
+              <label htmlFor="ab-migration-start">
+                计时器启动时间<span className="opt">用于首页关于页的「本站至今已运行」计时</span>
+              </label>
+              <input
+                id="ab-migration-start"
+                name="migration-start"
+                type="date"
+                value={draft.migration.startDate}
+                onChange={(e) =>
+                  setDraft((d) => ({ ...d, migration: { ...d.migration, startDate: e.target.value } }))
+                }
+              />
+            </div>
+            {draft.migration.records.map((item, index) => (
               <div className="editor-row editor-row-year" key={index}>
                 <input
-                  name={`timeline-${index}-year`}
-                  aria-label={`年表 ${index + 1} 年份`}
+                  name={`migration-${index}-year`}
+                  aria-label={`迁移记录 ${index + 1} 年份`}
                   value={item.year}
                   maxLength={12}
                   placeholder="年份"
                   onChange={(e) =>
                     setDraft((d) => ({
                       ...d,
-                      timeline: d.timeline.map((t, i) => (i === index ? { ...t, year: e.target.value } : t)),
+                      migration: {
+                        ...d.migration,
+                        records: d.migration.records.map((t, i) =>
+                          i === index ? { ...t, year: e.target.value } : t,
+                        ),
+                      },
                     }))
                   }
                 />
                 <input
-                  name={`timeline-${index}-text`}
-                  aria-label={`年表 ${index + 1} 记事`}
+                  name={`migration-${index}-text`}
+                  aria-label={`迁移记录 ${index + 1} 内容`}
                   value={item.text}
                   maxLength={300}
-                  placeholder="这一年发生了什么"
+                  placeholder="这一年博客搬到了哪里"
                   onChange={(e) =>
                     setDraft((d) => ({
                       ...d,
-                      timeline: d.timeline.map((t, i) => (i === index ? { ...t, text: e.target.value } : t)),
+                      migration: {
+                        ...d.migration,
+                        records: d.migration.records.map((t, i) =>
+                          i === index ? { ...t, text: e.target.value } : t,
+                        ),
+                      },
                     }))
                   }
                 />
                 <button
                   type="button"
                   className="icon-btn icon-btn-sm"
-                  aria-label={`删除年表 ${index + 1}`}
-                  onClick={() => setDraft((d) => ({ ...d, timeline: d.timeline.filter((_, i) => i !== index) }))}
+                  aria-label={`删除迁移记录 ${index + 1}`}
+                  onClick={() =>
+                    setDraft((d) => ({
+                      ...d,
+                      migration: { ...d.migration, records: d.migration.records.filter((_, i) => i !== index) },
+                    }))
+                  }
                 >
                   <TrashIcon />
                 </button>

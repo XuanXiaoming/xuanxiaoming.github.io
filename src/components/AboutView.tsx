@@ -9,6 +9,7 @@ import AboutEditor from "./AboutEditor";
 import { useAuth } from "./AuthProvider";
 import { useContent } from "./ContentProvider";
 import { PenIcon, iconByName } from "./Icons";
+import SinceTimer from "./SinceTimer";
 import { showToast } from "./ToastHost";
 
 function Bullet({ text }: { text: string }) {
@@ -35,7 +36,7 @@ export default function AboutView() {
     if (!canEdit) setEditorOpen(false);
   }, [canEdit]);
 
-  const { profile, sections, facts, timeline, contact } = about;
+  const { profile, sections, facts, migration, contact } = about;
 
   const handleSave = async (draft: AboutData): Promise<AboutData> => {
     if (!token) throw new Error("登录状态已失效，请重新登录作者账号。");
@@ -124,19 +125,20 @@ export default function AboutView() {
         </section>
       ) : null}
 
-      {timeline.length > 0 ? (
-        <section className="about-section" aria-labelledby="about-timeline">
-          <h2 id="about-timeline">年表</h2>
-          <ul className="timeline">
-            {timeline.map((item, index) => (
+      <section className="about-section" aria-labelledby="about-migration">
+        <h2 id="about-migration">博客迁移记录</h2>
+        <SinceTimer startDate={migration.startDate} />
+        {migration.records.length > 0 ? (
+          <ul className="timeline migration-timeline">
+            {migration.records.map((item, index) => (
               <li key={index}>
                 <span className="year">{item.year}</span>
                 <span>{item.text}</span>
               </li>
             ))}
           </ul>
-        </section>
-      ) : null}
+        ) : null}
+      </section>
 
       <section className="about-section" id="contact" aria-labelledby="about-contact">
         <h2 id="about-contact">{contact.title}</h2>

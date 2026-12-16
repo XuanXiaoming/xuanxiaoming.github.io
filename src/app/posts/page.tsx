@@ -9,7 +9,15 @@ export const metadata: Metadata = {
 
 export default function PostsPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <header className="page-head">
+          <p className="page-kicker">Loading · 正在取稿</p>
+          <h1 className="page-title">正在翻找这篇文稿</h1>
+          <p className="page-lead">稍等片刻，正文马上排好。</p>
+        </header>
+      }
+    >
       <PostView />
     </Suspense>
   );

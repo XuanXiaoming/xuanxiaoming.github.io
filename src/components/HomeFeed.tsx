@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { buildPost, sortPosts } from "@/lib/content-utils";
+import { withBase } from "@/lib/site";
 import type { ValidPostInput } from "@/lib/content-utils";
 import { savePosts } from "@/lib/github-client";
 import type { Post } from "@/lib/types";
@@ -20,8 +20,6 @@ function prefersReducedMotion(): boolean {
 }
 
 export default function HomeFeed() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const { session, token } = useAuth();
   const { posts, setPosts } = useContent();
   const canEdit = session.canEdit;
@@ -47,6 +45,14 @@ export default function HomeFeed() {
     }, 80);
   }, []);
 
+  // The build-time snapshot carries list metadata only; once full bodies arrive
+  // from GitHub, refresh the post being edited so the composer is prefilled.
+  useEffect(() => {
+    if (!editing) return;
+    const fresh = posts.find((p) => p.slug === editing.slug);
+    if (fresh && fresh.body && fresh.body !== editing.body) setEditing(fresh);
+  }, [posts, editing]);
+
   // Editing is owner-only: a lost session immediately closes the desk.
   useEffect(() => {
     if (!canEdit) {
@@ -55,35 +61,46 @@ export default function HomeFeed() {
     }
   }, [canEdit]);
 
-  // Nav "写文章" → /?compose=1 opens a blank composer.
-  const composeParam = searchParams.get("compose");
+  // Read /?compose=1 and /?edit=<slug> from the URL after mount (or from the
+  // "写文章" button on the same page). Reading location.search here instead of
+  // useSearchParams lets the whole feed be prerendered into static HTML, so
+  // first paint no longer waits for JavaScript / hydration.
   useEffect(() => {
-    if (composeParam !== "1") return;
-    if (!canEdit) {
-      router.replace("/", { scroll: false });
-      return;
-    }
-    setEditing(null);
-    setOpen(true);
-    router.replace("/", { scroll: false });
-    scrollToDesk();
-  }, [composeParam, canEdit, router, scrollToDesk]);
-
-  // Post page "编校" → /?edit=slug opens that post in the composer.
-  const editParam = searchParams.get("edit");
-  useEffect(() => {
-    if (!editParam) return;
-    if (!canEdit) {
-      router.replace("/", { scroll: false });
-      return;
-    }
-    const target = posts.find((p) => p.slug === editParam);
-    if (!target) return;
-    setEditing(target);
-    setOpen(true);
-    router.replace("/", { scroll: false });
-    scrollToDesk();
-  }, [editParam, canEdit, posts, router, scrollToDesk]);
+    const applyQuery = () => {
+      const params = new URLSearchParams(window.location.search);
+      const compose = params.get("compose");
+      const edit = params.get("edit");
+      if (!canEdit) return;
+      if (compose === "1") {
+        setEditing(null);
+        setOpen(true);
+        window.history.replaceState(null, "", withBase("/"));
+        scrollToDesk();
+        return;
+      }
+      if (edit) {
+        const target = posts.find((p) => p.slug === edit);
+        if (!target) return;
+        setEditing(target);
+        setOpen(true);
+        window.history.replaceState(null, "", withBase("/"));
+        scrollToDesk();
+      }
+    };
+    const onOpenComposer = () => {
+      if (!canEdit) return;
+      setEditing(null);
+      setOpen(true);
+      scrollToDesk();
+    };
+    applyQuery();
+    window.addEventListener("lp-open-composer", onOpenComposer);
+    window.addEventListener("popstate", applyQuery);
+    return () => {
+      window.removeEventListener("lp-open-composer", onOpenComposer);
+      window.removeEventListener("popstate", applyQuery);
+    };
+  }, [canEdit, posts, scrollToDesk]);
 
   const openNew = useCallback(() => {
     setEditing(null);

@@ -1,6 +1,6 @@
 import type { AboutData, ContactIcon } from "./types";
 
-const ICONS: ContactIcon[] = ["mail", "github", "x", "link"];
+const ICONS: ContactIcon[] = ["mail", "github", "steam", "x", "link"];
 
 export const DEFAULT_ABOUT: AboutData = {
   profile: {
@@ -21,11 +21,25 @@ export const DEFAULT_ABOUT: AboutData = {
     },
   ],
   facts: [{ label: "常驻", value: "杭州" }],
-  timeline: [{ year: "2026", text: "「活版印字」正式上线，继续慢慢写。" }],
+  migration: {
+    startDate: "2020-01-13",
+    records: [
+      { year: "2014", text: "年初启用网易博客，博客的诞辰忘了，大约就是这时候。" },
+      { year: "2014", text: "年末，网易博客停止服务，博客迁至网易 Lofter。" },
+      { year: "2016", text: "10 月迁入 CSDN 博客。" },
+      { year: "2017", text: "3 月迁入 Jekyll，托管于 GitHub Pages。" },
+      { year: "2020", text: "1 月迁入 Hexo，托管于 GitHub Pages。" },
+      { year: "2026", text: "迁入「活版印字」，以 Next.js 静态站重新排版，继续托管于 GitHub Pages。" },
+    ],
+  },
   contact: {
     title: "联系我",
     intro: "读后有感、发现错字，或只是想聊聊某篇文章，都欢迎来信。",
-    links: [{ label: "hello@example.com", href: "mailto:hello@example.com", icon: "mail" }],
+    links: [
+      { label: "825485548@qq.com", href: "mailto:825485548@qq.com", icon: "mail" },
+      { label: "GitHub", href: "https://github.com/XuanXiaoming", icon: "github" },
+      { label: "Steam", href: "https://steamcommunity.com/id/Almost_2333/", icon: "steam" },
+    ],
   },
 };
 
@@ -76,10 +90,15 @@ export function normalizeAbout(raw: unknown): AboutData {
     .map((fact) => ({ label: str(fact.label, 24), value: str(fact.value, 80) }))
     .filter((fact) => fact.label || fact.value);
 
-  const timeline = list(raw.timeline, 24)
+  const migrationRaw = isRecord(raw.migration) ? raw.migration : {};
+  const legacyTimeline = list(raw.timeline, 30);
+  const recordSource = Array.isArray(migrationRaw.records) && migrationRaw.records.length ? migrationRaw.records : legacyTimeline;
+  const records = list(recordSource, 30)
     .filter(isRecord)
     .map((item) => ({ year: str(item.year, 12), text: str(item.text, 300) }))
     .filter((item) => item.year || item.text);
+  const startDateRaw = str(migrationRaw.startDate, 10);
+  const startDate = /^\d{4}-\d{2}-\d{2}$/.test(startDateRaw) ? startDateRaw : DEFAULT_ABOUT.migration.startDate;
 
   const links = list(contact.links, 8)
     .filter(isRecord)
@@ -104,7 +123,10 @@ export function normalizeAbout(raw: unknown): AboutData {
     },
     sections,
     facts,
-    timeline,
+    migration: {
+      startDate,
+      records: records.length ? records : DEFAULT_ABOUT.migration.records,
+    },
     contact: {
       title: str(contact.title, 32) || DEFAULT_ABOUT.contact.title,
       intro: str(contact.intro, 600),
