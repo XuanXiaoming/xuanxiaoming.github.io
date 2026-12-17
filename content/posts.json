@@ -1,18 +1,5 @@
 [
   {
-    "slug": "20261218-912fa6",
-    "title": "测试",
-    "author": "晓明",
-    "date": "2026-12-18",
-    "tags": [
-      "测试"
-    ],
-    "excerpt": "测试",
-    "body": "测试内容\n\n![屏幕截图 2026-12-18 001740](https://raw.githubusercontent.com/XuanXiaoming/xuanxiaoming.github.io/main/public/uploads/2026/12/d143281ed00d980e.webp#w=1443&h=1600&v=1)",
-    "createdAt": "2026-12-17T16:18:26.497Z",
-    "updatedAt": "2026-12-17T16:18:26.497Z"
-  },
-  {
     "slug": "20230117-3538c0",
     "title": "MySQL主从同步原理",
     "author": "晓明",
