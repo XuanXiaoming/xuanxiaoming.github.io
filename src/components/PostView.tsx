@@ -40,6 +40,17 @@ export default function PostView() {
     };
   }, [post, siteTitle]);
 
+  // Esc closes an enlarged image.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        document.querySelectorAll(".prose-figure.is-zoomed").forEach((el) => el.classList.remove("is-zoomed"));
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   // If the post arrived via a #comments link (possibly after the remote refresh), scroll to it.
   useEffect(() => {
     if (!post || window.location.hash !== "#comments") return;
@@ -107,21 +118,20 @@ export default function PostView() {
     );
   }
 
-  const figureFrom = (target: EventTarget | null): HTMLElement | null =>
-    target instanceof Element ? target.closest<HTMLElement>(".prose-figure") : null;
-  const handleProseOver = (event: ReactMouseEvent<HTMLDivElement>) => {
-    const figure = figureFrom(event.target);
-    if (!figure) return;
-    const related = event.relatedTarget as Node | null;
-    if (related && figure.contains(related)) return;
-    figure.classList.add("is-zoomed");
+  const closeZoom = () => {
+    document.querySelectorAll(".prose-figure.is-zoomed").forEach((el) => el.classList.remove("is-zoomed"));
   };
-  const handleProseOut = (event: ReactMouseEvent<HTMLDivElement>) => {
-    const figure = figureFrom(event.target);
+  const handleProseClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    const target = event.target as Element | null;
+    if (target?.closest("[data-code-copy]")) {
+      void handleCodeCopyClick(target);
+      return;
+    }
+    const figure = target instanceof Element ? target.closest<HTMLElement>(".prose-figure") : null;
     if (!figure) return;
-    const related = event.relatedTarget as Node | null;
-    if (related && figure.contains(related)) return;
-    figure.classList.remove("is-zoomed");
+    const willZoom = !figure.classList.contains("is-zoomed");
+    closeZoom();
+    if (willZoom) figure.classList.add("is-zoomed");
   };
 
   const index = posts.findIndex((p) => p.slug === post.slug);
@@ -220,9 +230,7 @@ export default function PostView() {
 
         <div
           className="prose"
-          onClick={(event) => void handleCodeCopyClick(event.target)}
-          onMouseOver={handleProseOver}
-          onMouseOut={handleProseOut}
+          onClick={handleProseClick}
           dangerouslySetInnerHTML={{ __html: html }}
         />
 
