@@ -342,6 +342,8 @@ export default function HomeFeed() {
       <div className="search-bar" role="search">
         <SearchIcon />
         <input
+          id="site-search"
+          name="q"
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
