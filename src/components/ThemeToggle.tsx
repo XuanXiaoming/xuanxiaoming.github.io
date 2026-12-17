@@ -40,10 +40,10 @@ function applyTheme(mode: ThemeMode, animate: boolean) {
   }
 
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", next === "dark" ? "#0d1522" : "#f6f5f1");
+  if (meta) meta.setAttribute("content", next === "dark" ? "#0c131f" : "#f6f5f1");
 }
 
-export default function ThemeToggle() {
+export default function ThemeToggle({ variant = "compact" }: { variant?: "compact" | "panel" }) {
   const [mode, setMode] = useState<ThemeMode>("auto");
   const [ready, setReady] = useState(false);
 
@@ -57,7 +57,6 @@ export default function ThemeToggle() {
     const initial: ThemeMode = stored === "light" || stored === "dark" || stored === "auto" ? stored : "auto";
     setMode(initial);
     setReady(true);
-    applyTheme(initial, false);
   }, []);
 
   useEffect(() => {
@@ -76,22 +75,34 @@ export default function ThemeToggle() {
       const value = event.newValue;
       if (value === "auto" || value === "light" || value === "dark") setMode(value);
     };
+    const onThemeChange = (event: Event) => {
+      const value = (event as CustomEvent<ThemeMode>).detail;
+      if (value === "auto" || value === "light" || value === "dark") setMode(value);
+    };
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener("lp-theme-change", onThemeChange);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("lp-theme-change", onThemeChange);
+    };
   }, []);
 
   const choose = (next: ThemeMode) => {
     setMode(next);
+    applyTheme(next, true);
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
     } catch {
       /* ignore */
     }
+    window.dispatchEvent(new CustomEvent("lp-theme-change", { detail: next }));
   };
 
+  const isPanel = variant === "panel";
+
   return (
-    <div className="theme-switch" role="group" aria-label="主题切换">
-      <span className="theme-switch-label">主题</span>
+    <div className={`theme-switch${isPanel ? " is-panel" : ""}`} role="group" aria-label="主题切换">
+      {!isPanel ? <span className="theme-switch-label">主题</span> : null}
       <div className="theme-switch-track">
         {OPTIONS.map(({ value, label, Icon }) => (
           <button
@@ -108,6 +119,11 @@ export default function ThemeToggle() {
           </button>
         ))}
       </div>
+      {isPanel ? (
+        <p className="theme-switch-hint">
+          {mode === "auto" ? "跟随系统外观自动切换白天或夜间。" : mode === "light" ? "始终使用白天主题。" : "始终使用夜间主题。"}
+        </p>
+      ) : null}
     </div>
   );
 }

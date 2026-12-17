@@ -6,7 +6,10 @@ export const DEFAULT_ABOUT: AboutData = {
   profile: {
     monogram: "明",
     monogramSub: "MING",
-    greeting: "你好，我是小明",
+    penName: "晓明",
+    siteTitle: "晓明的博客",
+    siteSubtitle: "Ming's Blog",
+    greeting: "你好，我是晓明",
     role: "运维开发 · 偶尔写点东西",
     tagline: ["重新发现", "文字之美"],
     intro: [
@@ -117,6 +120,9 @@ export function normalizeAbout(raw: unknown): AboutData {
     profile: {
       monogram: str(profile.monogram, 2) || DEFAULT_ABOUT.profile.monogram,
       monogramSub: str(profile.monogramSub, 20) || DEFAULT_ABOUT.profile.monogramSub,
+      penName: str(profile.penName, 24) || DEFAULT_ABOUT.profile.penName,
+      siteTitle: str(profile.siteTitle, 24) || DEFAULT_ABOUT.profile.siteTitle,
+      siteSubtitle: str(profile.siteSubtitle, 24) || DEFAULT_ABOUT.profile.siteSubtitle,
       greeting: str(profile.greeting, 48) || DEFAULT_ABOUT.profile.greeting,
       role: str(profile.role, 96),
       tagline: (() => {

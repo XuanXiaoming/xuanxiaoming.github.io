@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
+import { handleCodeCopyClick } from "@/lib/code-copy";
 import { renderMarkdown } from "@/lib/markdown";
+import { countChars, readingMinutes } from "@/lib/text-utils";
 import { AUTH_CONFIGURED, REPO_READY, SITE } from "@/lib/site";
 import type { GitalkRuntimeConfig } from "@/lib/types";
 import { useContent } from "./ContentProvider";
@@ -24,15 +26,16 @@ const GITALK_CONFIG: GitalkRuntimeConfig | null = AUTH_CONFIGURED
 export default function PostView() {
   const searchParams = useSearchParams();
   const slug = searchParams.get("slug") || "";
-  const { posts, remoteChecked, refresh } = useContent();
+  const { posts, remoteChecked, refresh, about } = useContent();
+  const siteTitle = about.profile.siteTitle || "晓明的博客";
   const post = slug ? posts.find((p) => p.slug === slug) || null : null;
 
   useEffect(() => {
-    if (post) document.title = `${post.title} · 晓明的博客`;
+    if (post) document.title = `${post.title} · ${siteTitle}`;
     return () => {
-      document.title = "晓明的博客";
+      document.title = siteTitle;
     };
-  }, [post]);
+  }, [post, siteTitle]);
 
   // If the post arrived via a #comments link (possibly after the remote refresh), scroll to it.
   useEffect(() => {
@@ -130,7 +133,7 @@ export default function PostView() {
           </p>
         </header>
 
-        <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />
+        <div className="prose" onClick={(event) => void handleCodeCopyClick(event.target)} dangerouslySetInnerHTML={{ __html: html }} />
 
         <footer className="article-footer">
           <div className="od-cluster" aria-label="文章标签">

@@ -2,7 +2,7 @@
   {
     "slug": "20230117-3538c0",
     "title": "MySQL主从同步原理",
-    "author": "小明",
+    "author": "晓明",
     "date": "2023-01-17",
     "tags": [
       "数据库"
@@ -15,7 +15,7 @@
   {
     "slug": "20230102-188a12",
     "title": "SQL语法整理",
-    "author": "小明",
+    "author": "晓明",
     "date": "2023-01-02",
     "tags": [
       "数据库"
@@ -28,7 +28,7 @@
   {
     "slug": "20221127-6e55ca",
     "title": "Linux安装Nginx",
-    "author": "小明",
+    "author": "晓明",
     "date": "2022-11-27",
     "tags": [
       "linux"
@@ -41,7 +41,7 @@
   {
     "slug": "20221107-3fe535",
     "title": "Linux系统检查与故障诊断",
-    "author": "小明",
+    "author": "晓明",
     "date": "2022-11-07",
     "tags": [
       "linux",
@@ -55,7 +55,7 @@
   {
     "slug": "20220415-10a281",
     "title": "MySQL安装记录",
-    "author": "小明",
+    "author": "晓明",
     "date": "2022-04-15",
     "tags": [
       "数据库"
@@ -68,7 +68,7 @@
   {
     "slug": "20220220-5318a8",
     "title": "google搜索语法",
-    "author": "小明",
+    "author": "晓明",
     "date": "2022-02-20",
     "tags": [
       "常用tips"
@@ -81,7 +81,7 @@
   {
     "slug": "20220118-12793f",
     "title": "playbook详解",
-    "author": "小明",
+    "author": "晓明",
     "date": "2022-01-18",
     "tags": [
       "运维"
@@ -94,7 +94,7 @@
   {
     "slug": "20220114-885132",
     "title": "Ansible笔记",
-    "author": "小明",
+    "author": "晓明",
     "date": "2022-01-14",
     "tags": [
       "运维"
@@ -107,7 +107,7 @@
   {
     "slug": "20211213-7fa82a",
     "title": "Docker笔记",
-    "author": "小明",
+    "author": "晓明",
     "date": "2021-12-13",
     "tags": [
       "docker"
@@ -120,7 +120,7 @@
   {
     "slug": "20211210-ec82ff",
     "title": "linux三剑客",
-    "author": "小明",
+    "author": "晓明",
     "date": "2021-12-10",
     "tags": [
       "linux"
@@ -133,7 +133,7 @@
   {
     "slug": "20211115-88cee8",
     "title": "m1芯片安装docker-mysql",
-    "author": "小明",
+    "author": "晓明",
     "date": "2021-11-15",
     "tags": [
       "数据库"
@@ -146,7 +146,7 @@
   {
     "slug": "20211102-a283a8",
     "title": "数据库笔记",
-    "author": "小明",
+    "author": "晓明",
     "date": "2021-11-02",
     "tags": [
       "数据库"
@@ -159,7 +159,7 @@
   {
     "slug": "20210901-69f611",
     "title": "go学习笔记",
-    "author": "小明",
+    "author": "晓明",
     "date": "2021-09-01",
     "tags": [
       "golang"
@@ -172,7 +172,7 @@
   {
     "slug": "20200710-adea0d",
     "title": "ssh免密登录",
-    "author": "小明",
+    "author": "晓明",
     "date": "2020-07-10",
     "tags": [
       "linux",
@@ -186,7 +186,7 @@
   {
     "slug": "20200112-cc6cb6",
     "title": "markdown语法",
-    "author": "小明",
+    "author": "晓明",
     "date": "2020-01-12",
     "tags": [
       "常用tips"
@@ -199,7 +199,7 @@
   {
     "slug": "20180801-553ff5",
     "title": "Mybatis Generator配置解析",
-    "author": "小明",
+    "author": "晓明",
     "date": "2018-08-01",
     "tags": [
       "MyBatis"
@@ -212,7 +212,7 @@
   {
     "slug": "20180801-1efae9",
     "title": "Gradle不支持MyBatis Generator怎么办",
-    "author": "小明",
+    "author": "晓明",
     "date": "2018-08-01",
     "tags": [
       "Gradle",
@@ -226,7 +226,7 @@
   {
     "slug": "20180717-eb23ed",
     "title": "如何让Outlook (office365)不再弹出“没有默认的邮件客户端”对话框？",
-    "author": "小明",
+    "author": "晓明",
     "date": "2018-07-17",
     "tags": [
       "windows"
@@ -239,7 +239,7 @@
   {
     "slug": "20180615-bd6d95",
     "title": "为什么我墙裂建议大家使用枚举来实现单例",
-    "author": "小明",
+    "author": "晓明",
     "date": "2018-06-15",
     "tags": [
       "转载"
@@ -252,7 +252,7 @@
   {
     "slug": "20161211-a80f6c",
     "title": "关于canvas全屏的问题",
-    "author": "小明",
+    "author": "晓明",
     "date": "2016-12-11",
     "tags": [
       "前端"
@@ -265,7 +265,7 @@
   {
     "slug": "20161030-87e843",
     "title": "Eclipse启动错误：A Java Runtime Environment(JRE) or Java Development Kit(JDK) must be available……",
-    "author": "小明",
+    "author": "晓明",
     "date": "2016-10-30",
     "tags": [
       "IDE"

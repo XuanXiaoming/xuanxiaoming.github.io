@@ -68,7 +68,7 @@ export default function TagExplorer() {
     <>
       <header className="page-head">
         <p className="page-kicker">Index · 标题目录</p>
-        <h1 className="page-title">按标签找文章</h1>
+        <h1 className="page-title">标签</h1>
         <p className="page-lead">像翻检旧书目录一样，挑一个词，看看它牵出了哪些篇章。</p>
       </header>
 

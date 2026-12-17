@@ -1,11 +1,44 @@
 /**
- * Small, dependency-free Markdown renderer for blog posts.
+ * Small, dependency-light Markdown renderer for blog posts.
  *
- * Everything is HTML-escaped before any formatting is applied, so post bodies
- * can never inject markup. Supported syntax mirrors the letterpress prose
- * styles: paragraphs, ### headings, > quotes, - / 1. lists, ``` code fences,
- * --- rules, plus inline **bold**, *italic*, `code` and [links](https://…).
+ * Everything is HTML-escaped before any formatting is applied (highlight.js
+ * escapes code itself), so post bodies can never inject markup. Supported
+ * syntax mirrors the letterpress prose styles: paragraphs, #…#### headings,
+ * > quotes, - / 1. lists, 4-space indented and ``` fenced code blocks (with
+ * syntax highlighting), --- rules, plus inline **bold**, *italic*,
+ * `code`, [links](https://…) and ![images](url "optional caption").
  */
+
+import hljs from "highlight.js/lib/core";
+import bash from "highlight.js/lib/languages/bash";
+import dockerfile from "highlight.js/lib/languages/dockerfile";
+import go from "highlight.js/lib/languages/go";
+import ini from "highlight.js/lib/languages/ini";
+import java from "highlight.js/lib/languages/java";
+import javascript from "highlight.js/lib/languages/javascript";
+import json from "highlight.js/lib/languages/json";
+import nginx from "highlight.js/lib/languages/nginx";
+import plaintext from "highlight.js/lib/languages/plaintext";
+import python from "highlight.js/lib/languages/python";
+import sql from "highlight.js/lib/languages/sql";
+import typescript from "highlight.js/lib/languages/typescript";
+import xml from "highlight.js/lib/languages/xml";
+import yaml from "highlight.js/lib/languages/yaml";
+
+hljs.registerLanguage("bash", bash);
+hljs.registerLanguage("dockerfile", dockerfile);
+hljs.registerLanguage("go", go);
+hljs.registerLanguage("ini", ini);
+hljs.registerLanguage("java", java);
+hljs.registerLanguage("javascript", javascript);
+hljs.registerLanguage("json", json);
+hljs.registerLanguage("nginx", nginx);
+hljs.registerLanguage("plaintext", plaintext);
+hljs.registerLanguage("python", python);
+hljs.registerLanguage("sql", sql);
+hljs.registerLanguage("typescript", typescript);
+hljs.registerLanguage("xml", xml);
+hljs.registerLanguage("yaml", yaml);
 
 export function escapeHtml(input: string): string {
   return input
@@ -22,6 +55,67 @@ function safeHref(raw: string): string | null {
   return null;
 }
 
+const LANGUAGE_ALIASES: Record<string, string> = {
+  sh: "bash",
+  shell: "bash",
+  zsh: "bash",
+  console: "bash",
+  yml: "yaml",
+  js: "javascript",
+  ts: "typescript",
+  py: "python",
+  text: "plaintext",
+  "plain text": "plaintext",
+  txt: "plaintext",
+  log: "plaintext",
+  html: "xml",
+  svg: "xml",
+  properties: "ini",
+  conf: "ini",
+};
+
+function detectLanguage(code: string): string {
+  if (/^\s*</m.test(code)) return "xml";
+  if (/\b(public|private|protected)\s+(static\s+)?(final\s+)?(class|interface|enum|void)\b/.test(code)) return "java";
+  if (/^\s*(server|http|location|upstream|events)\s*\{/m.test(code)) return "nginx";
+  if (/^\s*(server|http)\s*\{/m.test(code)) return "nginx";
+  if (/^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE\s+TABLE|ALTER\s+TABLE)\b/im.test(code)) return "sql";
+  if (/^\s*[\[#][^\n]*$/m.test(code) && /=/.test(code)) return "ini";
+  return "plaintext";
+}
+
+function resolveLanguage(rawInfo: string, code: string): string {
+  const raw = rawInfo.trim().toLowerCase();
+  if (raw) {
+    const alias = LANGUAGE_ALIASES[raw] || raw;
+    if (hljs.getLanguage(alias)) return alias;
+    return "plaintext";
+  }
+  return detectLanguage(code);
+}
+
+function renderCodeBlock(code: string, rawInfo: string): string {
+  const language = resolveLanguage(rawInfo, code);
+  const label = (rawInfo.trim() || language).toLowerCase();
+  let highlighted: string;
+  if (language === "plaintext") {
+    highlighted = escapeHtml(code);
+  } else {
+    try {
+      highlighted = hljs.highlight(code, { language, ignoreIllegals: true }).value;
+    } catch {
+      highlighted = escapeHtml(code);
+    }
+  }
+  return (
+    `<div class="code-block" data-lang="${escapeHtml(label)}">` +
+    `<div class="code-head"><span class="code-lang">${escapeHtml(label)}</span>` +
+    `<button type="button" class="code-copy" data-code-copy aria-label="复制代码">复制</button></div>` +
+    `<pre><code class="hljs language-${language}">${highlighted}</code></pre>` +
+    `</div>`
+  );
+}
+
 function renderInline(raw: string): string {
   let s = escapeHtml(raw);
 
@@ -35,22 +129,26 @@ function renderInline(raw: string): string {
 
   // Images before links. Uploaded images carry "#w=<n>&h=<n>" so the lazy
   // placeholder can reserve the exact aspect ratio and avoid layout shift.
+  // Optional title: ![alt](url "caption") renders a <figcaption>.
   const imgSlots: string[] = [];
-  s = s.replace(/!\[([^\]\n]*)\]\(([^)\s]+)\)/g, (match, alt: string, url: string) => {
+  s = s.replace(/!\[([^\]\n]*)\]\(([^)\s]+)(?:\s+&quot;([^&]*?)&quot;)?\)/g, (match, alt: string, url: string, caption?: string) => {
     const href = safeHref(url);
     if (!href) return match;
     const wMatch = url.match(/[#&](?:amp;)?w=(\d{1,5})/);
     const hMatch = url.match(/[#&](?:amp;)?h=(\d{1,5})/);
     const w = wMatch ? Number(wMatch[1]) : 0;
     const h = hMatch ? Number(hMatch[1]) : 0;
+    const cap = caption
+      ? `<figcaption>${caption}</figcaption>`
+      : "";
     let tag: string;
     if (w >= 16 && h >= 16 && w <= 20000 && h <= 20000) {
       tag =
         `<figure class="prose-figure"><span class="prose-img-frame" style="aspect-ratio:${w} / ${h}">` +
         `<img src="${href}" alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async" referrerpolicy="no-referrer">` +
-        `</span></figure>`;
+        `</span>${cap}</figure>`;
     } else {
-      tag = `<img class="prose-img" src="${href}" alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+      tag = `<img class="prose-img" src="${href}" alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer">${cap}`;
     }
     const token = `\u0000IMG${imgSlots.length}\u0000`;
     imgSlots.push(tag);
@@ -74,7 +172,7 @@ function renderInline(raw: string): string {
   return s;
 }
 
-const RE_FENCE = /^\s*```/;
+const RE_FENCE = /^\s*```(.*)$/;
 const RE_HEADING = /^(#{1,4})\s+(.+?)\s*#*\s*$/;
 const RE_HR = /^\s*([-*_])(\s*\1){2,}\s*$/;
 const RE_UL = /^\s*[-*+]\s+(.*)$/;
@@ -112,15 +210,17 @@ function renderBlocks(source: string): string {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
 
-    if (RE_FENCE.test(line)) {
+    const fence = line.match(RE_FENCE);
+    if (fence) {
       flushAll();
+      const info = fence[1].trim();
       const code: string[] = [];
       i++;
       while (i < lines.length && !RE_FENCE.test(lines[i])) {
         code.push(lines[i]);
         i++;
       }
-      out.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`);
+      out.push(renderCodeBlock(code.join("\n"), info));
       continue;
     }
 
@@ -161,7 +261,7 @@ function renderBlocks(source: string): string {
         break;
       }
       i--;
-      out.push(`<pre><code>${escapeHtml(code.join("\n").replace(/\s+$/, ""))}</code></pre>`);
+      out.push(renderCodeBlock(code.join("\n").replace(/\s+$/, ""), ""));
       continue;
     }
 
@@ -210,34 +310,9 @@ function renderBlocks(source: string): string {
 
 export function renderMarkdown(source: string): string {
   if (!source || !source.trim()) return "";
-  return renderBlocks(source);
-}
-
-/** Strip Markdown syntax and return readable plain text. */
-export function plainText(source: string): string {
-  return source
-    .replace(/\r\n?/g, "\n")
-    .replace(/^\s*```[\s\S]*?^\s*```\s*$/gm, " ")
-    .replace(/^\s{0,3}(#{1,4}|>)\s?/gm, "")
-    .replace(/^\s*([-*+]|\d+[.)])\s+/gm, "")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/[*_~`]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-export function makeExcerpt(body: string, max = 118): string {
-  const text = plainText(body);
-  const chars = Array.from(text);
-  if (chars.length <= max) return text;
-  return chars.slice(0, max).join("").trimEnd() + "……";
-}
-
-export function countChars(source: string): number {
-  return Array.from(plainText(source).replace(/\s/g, "")).length;
-}
-
-export function readingMinutes(source: string): number {
-  return Math.max(1, Math.round(countChars(source) / 400));
+  let section = 0;
+  return renderBlocks(source).replace(/<h([2-4])>/g, (_match, level: string) => {
+    section += 1;
+    return `<h${level} id="sec-${section}">`;
+  });
 }

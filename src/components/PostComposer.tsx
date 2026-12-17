@@ -4,9 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, KeyboardEvent } from "react";
 import type { ValidPostInput } from "@/lib/content-utils";
 import { prepareImage, uploadImage } from "@/lib/image-client";
-import { countChars, readingMinutes, renderMarkdown } from "@/lib/markdown";
+import { handleCodeCopyClick } from "@/lib/code-copy";
+import { renderMarkdown } from "@/lib/markdown";
+import { countChars, readingMinutes } from "@/lib/text-utils";
 import type { Post } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
+import { useContent } from "./ContentProvider";
 import { CloseIcon, ImageIcon, StampIcon } from "./Icons";
 
 const MAX_TAGS = 6;
@@ -36,8 +39,10 @@ const BODY_PLACEHOLDER = `在这里开始写……
 
 export default function PostComposer({ open, editing, onCancel, onSave }: PostComposerProps) {
   const { token } = useAuth();
+  const { about } = useContent();
+  const penName = about.profile.penName || "晓明";
   const [title, setTitle] = useState("");
-  const [author, setAuthor] = useState("小明");
+  const [author, setAuthor] = useState("晓明");
   const [tagsInput, setTagsInput] = useState("");
   const [body, setBody] = useState("");
   const [excerpt, setExcerpt] = useState("");
@@ -62,7 +67,7 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
   useEffect(() => {
     if (!open) return;
     setTitle(editing?.title ?? "");
-    setAuthor(editing?.author ?? "小明");
+    setAuthor(editing?.author ?? penName);
     setTagsInput(editing?.tags?.join("，") ?? "");
     setBody(editing?.body ?? "");
     setExcerpt(editing?.excerpt ?? "");
@@ -78,7 +83,7 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
       titleRef.current?.focus({ preventScroll: true });
     }, 340);
     return () => window.clearTimeout(timer);
-  }, [open, editing]);
+  }, [open, editing, penName]);
 
   const tags = useMemo(() => parseTags(tagsInput), [tagsInput]);
   const stats = useMemo(() => {
@@ -139,7 +144,7 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
     try {
       const input: ValidPostInput = {
         title: title.trim(),
-        author: author.trim() || "小明",
+        author: author.trim() || penName,
         tags,
         body: body.trim(),
         excerpt: excerpt.trim() || undefined,
@@ -299,7 +304,7 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
                     setAuthor(e.target.value);
                     if (errors.author) setErrors((prev) => ({ ...prev, author: "" }));
                   }}
-                  placeholder="小明"
+                  placeholder={penName}
                   maxLength={24}
                   autoComplete="off"
                   aria-invalid={errors.author ? "true" : undefined}
@@ -426,7 +431,11 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
               ) : (
                 <div className="composer-preview-wrap" role="tabpanel" aria-label="正文预览">
                   {previewHtml ? (
-                    <div className="prose composer-preview" dangerouslySetInnerHTML={{ __html: previewHtml }} />
+                    <div
+                      className="prose composer-preview"
+                      onClick={(event) => void handleCodeCopyClick(event.target)}
+                      dangerouslySetInnerHTML={{ __html: previewHtml }}
+                    />
                   ) : (
                     <p className="composer-preview-empty">正文还是空白，切回「撰写」落笔吧。</p>
                   )}

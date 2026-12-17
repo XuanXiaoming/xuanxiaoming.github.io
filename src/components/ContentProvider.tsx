@@ -22,7 +22,7 @@ interface ContentContextValue {
 const ContentContext = createContext<ContentContextValue>({
   posts: [],
   about: {
-    profile: { monogram: "明", monogramSub: "MING", greeting: "", role: "", tagline: [], intro: [], avatar: "" },
+    profile: { monogram: "明", monogramSub: "MING", penName: "晓明", siteTitle: "晓明的博客", siteSubtitle: "Ming's Blog", greeting: "", role: "", tagline: [], intro: [], avatar: "" },
     sections: [],
     facts: [],
     migration: { startDate: "2020-01-13", records: [] },

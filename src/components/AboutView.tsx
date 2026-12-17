@@ -50,6 +50,15 @@ export default function AboutView() {
 
   return (
     <>
+      {canEdit ? (
+        <div className="about-toolbar">
+          <button type="button" className="about-edit-trigger is-prominent" onClick={() => setEditorOpen(true)}>
+            <PenIcon />
+            <span>编辑本页</span>
+          </button>
+        </div>
+      ) : null}
+
       <header className="about-intro">
         <div
           className={`about-portrait${profile.avatar ? " has-avatar" : ""}`}
@@ -79,12 +88,6 @@ export default function AboutView() {
           {profile.intro.map((paragraph, index) => (
             <p key={index}>{paragraph}</p>
           ))}
-          {canEdit ? (
-            <button type="button" className="about-edit-trigger" onClick={() => setEditorOpen(true)}>
-              <PenIcon />
-              <span>编辑本页</span>
-            </button>
-          ) : null}
         </div>
       </header>
 

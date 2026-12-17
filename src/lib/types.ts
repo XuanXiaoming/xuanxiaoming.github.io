@@ -47,6 +47,12 @@ export interface AboutData {
   profile: {
     monogram: string;
     monogramSub: string;
+    /** Pen name shown as the author of every post (edited from settings). */
+    penName: string;
+    /** Site brand name shown in the navbar and sidebar seal. */
+    siteTitle: string;
+    /** Small English line next to the seal. */
+    siteSubtitle: string;
     greeting: string;
     role: string;
     /** Sidebar slogan lines (each entry renders on its own line). */
