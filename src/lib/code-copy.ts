@@ -6,7 +6,7 @@ export async function handleCodeCopyClick(target: EventTarget | null): Promise<b
   const button = target.closest<HTMLButtonElement>("[data-code-copy]");
   if (!button) return false;
   const block = button.closest(".code-block");
-  const code = block?.querySelector("pre code")?.textContent ?? "";
+  const code = block?.querySelector("pre.code-content code")?.textContent ?? "";
   if (!code) return true;
   let copied = false;
   try {

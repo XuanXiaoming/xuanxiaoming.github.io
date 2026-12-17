@@ -9,7 +9,7 @@ const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/+$/, "");
 const src = path.join(root, "src", "app", "fonts.css");
 const out = path.join(root, "src", "app", "fonts.generated.css");
 const css = readFileSync(src, "utf8");
-const rewritten = css.replace(/url\("\/fonts\/lxgw\//g, `url("${basePath}/fonts/lxgw/`);
+const rewritten = css.replace(/url\("\/fonts\/neoxihei-code\//g, `url("${basePath}/fonts/neoxihei-code/`);
 writeFileSync(out, rewritten, "utf8");
 
 const publicDir = path.join(root, "public");

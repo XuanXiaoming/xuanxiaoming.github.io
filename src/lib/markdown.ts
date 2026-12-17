@@ -107,12 +107,16 @@ function renderCodeBlock(code: string, rawInfo: string): string {
       highlighted = escapeHtml(code);
     }
   }
+  const lineCount = Math.max(1, code.split("\n").length);
+  const gutter = Array.from({ length: lineCount }, (_, i) => String(i + 1)).join("\n");
   return (
     `<div class="code-block" data-lang="${escapeHtml(label)}">` +
     `<div class="code-head"><span class="code-lang">${escapeHtml(label)}</span>` +
     `<button type="button" class="code-copy" data-code-copy aria-label="复制代码">复制</button></div>` +
-    `<pre><code class="hljs language-${language}">${highlighted}</code></pre>` +
-    `</div>`
+    `<div class="code-body">` +
+    `<pre class="code-gutter" aria-hidden="true">${gutter}</pre>` +
+    `<pre class="code-content"><code class="hljs language-${language}">${highlighted}</code></pre>` +
+    `</div></div>`
   );
 }
 

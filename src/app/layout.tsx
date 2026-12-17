@@ -42,8 +42,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           }}
         />
         {/* Slice 000 = Latin & punctuation; slice 001 = characters used above the fold. */}
-        <link rel="preload" href={withBase("/fonts/lxgw/lxgw-000.woff2")} as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" href={withBase("/fonts/lxgw/lxgw-001.woff2")} as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href={withBase("/fonts/neoxihei-code/code-000.woff2")} as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href={withBase("/fonts/neoxihei-code/code-001.woff2")} as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body>
         <AuthProvider>

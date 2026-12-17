@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { handleCodeCopyClick } from "@/lib/code-copy";
 import { renderMarkdown } from "@/lib/markdown";
@@ -11,6 +11,7 @@ import { AUTH_CONFIGURED, REPO_READY, SITE } from "@/lib/site";
 import type { GitalkRuntimeConfig } from "@/lib/types";
 import { useContent } from "./ContentProvider";
 import GitalkComments from "./GitalkComments";
+import { ChevronDownIcon } from "./Icons";
 import PostOwnerActions from "./PostOwnerActions";
 
 const GITALK_CONFIG: GitalkRuntimeConfig | null = AUTH_CONFIGURED
@@ -29,6 +30,7 @@ export default function PostView() {
   const slug = searchParams.get("slug") || "";
   const { posts, remoteChecked, refresh, about } = useContent();
   const siteTitle = about.profile.siteTitle || "晓明的博客";
+  const [tocOpen, setTocOpen] = useState(true);
   const post = slug ? posts.find((p) => p.slug === slug) || null : null;
 
   useEffect(() => {
@@ -141,6 +143,14 @@ export default function PostView() {
       .replace(/&quot;/g, '"')
       .replace(/&#39;/g, "'"),
   }));
+  const tocTree: { id: string; text: string; children: { id: string; text: string }[] }[] = [];
+  for (const item of toc) {
+    if (item.level === "2" || tocTree.length === 0) {
+      tocTree.push({ id: item.id, text: item.text, children: [] });
+    } else {
+      tocTree[tocTree.length - 1].children.push({ id: item.id, text: item.text });
+    }
+  }
 
   return (
     <>
@@ -172,16 +182,39 @@ export default function PostView() {
           </p>
         </header>
 
-        {toc.length >= 3 ? (
-          <nav className="post-toc" aria-label="文章目录">
-            <p className="post-toc-title">目录</p>
-            <ol className="post-toc-list">
-              {toc.map((item) => (
-                <li key={item.id} className={`post-toc-item level-${item.level}`}>
-                  <a href={`#${item.id}`}>{item.text}</a>
-                </li>
-              ))}
-            </ol>
+        {tocTree.length >= 1 && toc.length >= 3 ? (
+          <nav className={`post-toc${tocOpen ? " is-open" : " is-collapsed"}`} aria-label="文章目录">
+            <button
+              type="button"
+              className="post-toc-toggle"
+              onClick={() => setTocOpen((open) => !open)}
+              aria-expanded={tocOpen}
+              aria-controls="post-toc-body"
+            >
+              <span className="post-toc-title">目录</span>
+              {tocOpen ? <span className="post-toc-count">{toc.length} 节</span> : null}
+              <ChevronDownIcon />
+            </button>
+            <div className="post-toc-body" id="post-toc-body" inert={!tocOpen}>
+              <div className="post-toc-inner">
+                <ol className="post-toc-list">
+                  {tocTree.map((node) => (
+                    <li key={node.id} className="post-toc-node">
+                      <a href={`#${node.id}`}>{node.text}</a>
+                      {node.children.length > 0 ? (
+                        <ol className="post-toc-children">
+                          {node.children.map((child) => (
+                            <li key={child.id}>
+                              <a href={`#${child.id}`}>{child.text}</a>
+                            </li>
+                          ))}
+                        </ol>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
           </nav>
         ) : null}
 

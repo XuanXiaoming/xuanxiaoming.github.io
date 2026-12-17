@@ -12,7 +12,8 @@ import { savePosts } from "@/lib/github-client";
 import type { Post } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 import { useContent } from "./ContentProvider";
-import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, CommentIcon, PlusIcon, SearchIcon } from "./Icons";
+import { CloseIcon, CommentIcon, PlusIcon, SearchIcon } from "./Icons";
+import Pagination from "./Pagination";
 import { showToast } from "./ToastHost";
 
 // The composer is only needed for the owner; keep it out of the visitor bundle.
@@ -67,6 +68,7 @@ export default function HomeFeed() {
   const [submittedQuery, setSubmittedQuery] = useState("");
   const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
   const [searchState, setSearchState] = useState<"idle" | "loading" | "done" | "error">("idle");
+  const [searchPage, setSearchPage] = useState(1);
   const searchSeq = useRef(0);
 
   const listRef = useRef<HTMLElement>(null);
@@ -229,6 +231,7 @@ export default function HomeFeed() {
   useEffect(() => {
     const q = submittedQuery;
     const seq = ++searchSeq.current;
+    setSearchPage(1);
     if (!q) {
       setSearchHits([]);
       setSearchState("idle");
@@ -240,7 +243,7 @@ export default function HomeFeed() {
       try {
         const pf = await loadPagefind();
         const search = await pf.search(q);
-        const top = search.results.slice(0, 30);
+        const top = search.results.slice(0, 100);
         const records = await Promise.all(top.map((r) => r.data()));
         if (cancelled || seq !== searchSeq.current) return;
         const hits: SearchHit[] = records
@@ -272,10 +275,28 @@ export default function HomeFeed() {
   const safePage = Math.min(Math.max(1, page), totalPages);
   const pagedPosts = posts.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   const isSearching = submittedQuery.length > 0;
+  const searchTotalPages = Math.max(1, Math.ceil(searchHits.length / PAGE_SIZE));
+  const safeSearchPage = Math.min(Math.max(1, searchPage), searchTotalPages);
+  const pagedSearchHits = searchHits.slice((safeSearchPage - 1) * PAGE_SIZE, safeSearchPage * PAGE_SIZE);
   const clearSearch = () => {
     setQuery("");
     setSubmittedQuery("");
+    setSearchPage(1);
   };
+  const goToSearchPage = useCallback(
+    (target: number) => {
+      const clamped = Math.min(Math.max(1, target), searchTotalPages);
+      if (clamped === safeSearchPage) return;
+      setSearchPage(clamped);
+      window.requestAnimationFrame(() => {
+        listRef.current?.scrollIntoView({
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+          block: "start",
+        });
+      });
+    },
+    [safeSearchPage, searchTotalPages],
+  );
 
   const goToPage = useCallback(
     (target: number) => {
@@ -379,11 +400,12 @@ export default function HomeFeed() {
               </button>
             </div>
           ) : (
-            <div className="post-page search-results" key={submittedQuery}>
+            <div className="post-page search-results" key={`${submittedQuery}-${safeSearchPage}`}>
               <p className="search-summary" aria-live="polite">
                 找到 <strong>{searchHits.length}</strong> 篇与「{submittedQuery}」相关的文章
+                {searchTotalPages > 1 ? ` · 第 ${safeSearchPage} / ${searchTotalPages} 页` : ""}
               </p>
-              {searchHits.map((hit, index) => {
+              {pagedSearchHits.map((hit, index) => {
                 const full = posts.find((post) => post.slug === hit.slug);
                 const tags = full?.tags ?? [];
                 return (
@@ -461,41 +483,15 @@ export default function HomeFeed() {
         )}
       </section>
 
-      {!isSearching && totalPages > 1 ? (
-        <nav className="pagination" aria-label="文章分页">
-          <button
-            type="button"
-            className="page-btn page-arrow"
-            onClick={() => goToPage(safePage - 1)}
-            disabled={safePage <= 1}
-          >
-            <ArrowLeftIcon />
-            <span>上一页</span>
-          </button>
-          <div className="page-numbers">
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-              <button
-                key={n}
-                type="button"
-                className="page-btn page-num"
-                aria-current={n === safePage ? "page" : undefined}
-                aria-label={`第 ${n} 页`}
-                onClick={() => goToPage(n)}
-              >
-                {String(n).padStart(2, "0")}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            className="page-btn page-arrow"
-            onClick={() => goToPage(safePage + 1)}
-            disabled={safePage >= totalPages}
-          >
-            <span>下一页</span>
-            <ArrowRightIcon />
-          </button>
-        </nav>
+      {!isSearching ? (
+        <Pagination page={safePage} totalPages={totalPages} onChange={goToPage} />
+      ) : searchState === "done" && searchHits.length > 0 ? (
+        <Pagination
+          page={safeSearchPage}
+          totalPages={searchTotalPages}
+          onChange={goToSearchPage}
+          label="搜索结果分页"
+        />
       ) : null}
     </>
   );

@@ -68,10 +68,10 @@
   --ok: #1d6647;
   --focus: #1c4f9c;
 
-  /* 全站统一使用霞鹜新晰黑屏幕阅读版（按 unicode-range 分片，见 fonts.css） */
-  --font-sans: "LXGW Neo XiHei Screen", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
-  --font-serif: "LXGW Neo XiHei Screen", Georgia, "Noto Serif SC", serif;
-  --font-mono: "LXGW Neo XiHei Screen", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* 全站统一使用新晰黑 Code（按 unicode-range 分片，见 fonts.css） */
+  --font-sans: "NeoXiHei Code", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-serif: "NeoXiHei Code", Georgia, "Noto Serif SC", serif;
+  --font-mono: "NeoXiHei Code", ui-monospace, "Cascadia Mono", Consolas, monospace;
 
   --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px;
   --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;

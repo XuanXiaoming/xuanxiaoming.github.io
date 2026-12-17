@@ -5,15 +5,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { withBase } from "@/lib/site";
 import { useContent } from "./ContentProvider";
+import Pagination from "./Pagination";
+
+const PAGE_SIZE = 5;
 
 export default function TagExplorer() {
   const { posts, remoteChecked } = useContent();
   const [active, setActive] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
   const cloudRef = useRef<HTMLDivElement>(null);
+  const resultsRef = useRef<HTMLElement>(null);
 
   // Read ?tag= after mount so this page is fully prerendered into static HTML.
   useEffect(() => {
-    const read = () => setActive(new URLSearchParams(window.location.search).get("tag"));
+    const read = () => {
+      setActive(new URLSearchParams(window.location.search).get("tag"));
+      setPage(1);
+    };
     read();
     window.addEventListener("popstate", read);
     return () => window.removeEventListener("popstate", read);
@@ -41,6 +49,7 @@ export default function TagExplorer() {
     (tag: string | null) => {
       const next = tag && counts[tag] ? tag : null;
       setActive(next);
+      setPage(1);
       try {
         window.history.replaceState(
           null,
@@ -63,6 +72,22 @@ export default function TagExplorer() {
   const visible = posts.filter((post) => activeTag === null || post.tags.includes(activeTag));
   const listKey = activeTag ?? "__all__";
   const checking = posts.length === 0 && !remoteChecked;
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const pagedVisible = visible.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const goToPage = useCallback(
+    (target: number) => {
+      const clamped = Math.min(Math.max(1, target), totalPages);
+      if (clamped === safePage) return;
+      setPage(clamped);
+      window.requestAnimationFrame(() => {
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        resultsRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      });
+    },
+    [safePage, totalPages],
+  );
 
   return (
     <>
@@ -103,22 +128,22 @@ export default function TagExplorer() {
         </div>
         <p className="tag-summary" id="tag-summary" aria-live="polite">
           <strong>{activeTag === null ? "全部文章" : `标签「${activeTag}」`}</strong>
-          <span key={listKey} className="tag-summary-count">
+          <span key={`${listKey}-${safePage}`} className="tag-summary-count">
             {" "}
-            · 共 {visible.length} 篇
+            · 共 {visible.length} 篇{totalPages > 1 ? ` · 第 ${safePage} / ${totalPages} 页` : ""}
           </span>
         </p>
       </section>
 
-      <section aria-label="文章结果">
+      <section aria-label="文章结果" ref={resultsRef} className="tag-results">
         {checking ? (
           <div className="empty-state auth-state" role="status" aria-live="polite">
             <span className="ink-spinner is-dark auth-spinner" aria-hidden="true" />
             <p>正在读取最新文章目录…</p>
           </div>
         ) : visible.length > 0 ? (
-          <div className="filtered-list" id="tag-list" key={listKey}>
-            {visible.map((post, index) => (
+          <div className="filtered-list" id="tag-list" key={`${listKey}-${safePage}`}>
+            {pagedVisible.map((post, index) => (
               <article
                 key={post.slug}
                 className="filtered-item"
@@ -155,6 +180,7 @@ export default function TagExplorer() {
             </button>
           </div>
         )}
+        {!checking ? <Pagination page={safePage} totalPages={totalPages} onChange={goToPage} /> : null}
       </section>
     </>
   );
