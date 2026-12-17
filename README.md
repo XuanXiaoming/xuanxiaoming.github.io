@@ -14,6 +14,7 @@
 - **导出**：作者可导出单篇 Markdown（文章页「导出」按钮）或一键导出全部 Markdown + about.json 的 ZIP（设置抽屉）。
 - **主题与字体**：自动 / 白天 / 夜间三态主题，设置保存于本地；全站统一使用「新晰黑 Code（NeoXiHei Code Regular）」，字体随站点自托管（`public/fonts/neoxihei-code/`）并按 `unicode-range` 切成 104 个 WOFF2 分片（约 4.15 MB）按需加载，首屏分片优先打包首页可见字符并预加载。
 - **动效与体验**：页面进入、路由进度线、排字台展开、发布 FLIP 重排、抽屉、Toast、弹窗、回到顶部；支持 `prefers-reduced-motion`。
+- **载入性能**：语法高亮拆为独立异步 chunk，正文先渲染再上色；Gitalk 库与样式在评论区接近视口时才加载；首页/标签/关于页的远端内容刷新延后到 `requestIdleCallback`；Service Worker 缓存 `/_next/static/*` 哈希资源；`scripts/serve-out.mjs` 本地预览支持 Brotli/Gzip 与长期缓存。
 
 ## 本地运行
 
@@ -72,6 +73,7 @@ scripts/
 - **首屏**：`next build` 读取 `content/posts.json` 与 `content/about.json` 生成静态页面（列表只嵌入元数据，正文运行时获取），首页与标签页的文章列表无需等待 JS 即可呈现。
 - **运行时**：作者登录后优先用带 token 的 GitHub Contents API 读取最新内容；访客优先走 API，未认证额度用尽时回退 raw CDN。
 - **写入**：发布 / 编校 / 撤下 / 编辑关于页 / 保存设置均通过 GitHub Contents API 提交到仓库，无需重新构建。
+- **撤下时清理图片**：撤下博文会同步删除只被该文引用的图片主文件及 `-480` / `-960` 变体（`public/uploads/YYYY/MM/` 与 `legacy/`）；其他文章仍在使用的共享图片不会删除，`public/uploads/avatars/` 头像不受影响。
 - **设置**：站点标题、英文副标、笔名、侧栏标语保存在 `about.json` 的 `profile` 中；修改笔名时会同时更新 `posts.json` 中全部文章的作者字段。
 - **搜索**：`scripts/build-search-index.mjs` 在构建后把每篇文章写入 Pagefind 索引（输出 `out/pagefind/`），前端首次搜索时按需加载 `/pagefind/pagefind.js`。
 - **图片路径**：博文 `public/uploads/YYYY/MM/<hash>.webp`（变体 `<hash>-480.webp`、`<hash>-960.webp`），头像 `public/uploads/avatars/<hash>.webp`；通过 `raw.githubusercontent.com` 访问。正文图片语法为 `![说明](地址 "可选图注")`。

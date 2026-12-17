@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { fetchRemoteAbout, fetchRemotePosts } from "@/lib/github-client";
@@ -54,6 +55,8 @@ export default function ContentProvider({
   children: ReactNode;
 }) {
   const { token } = useAuth();
+  const pathname = usePathname();
+  const isPostPage = Boolean(pathname && pathname.startsWith("/posts"));
   const [posts, setPosts] = useState<Post[]>(initialPosts);
   const [about, setAbout] = useState<AboutData>(initialAbout);
   const [remoteChecked, setRemoteChecked] = useState(!REPO_READY);
@@ -78,9 +81,37 @@ export default function ContentProvider({
     }
   }, [token]);
 
+  // Post pages need full bodies immediately; other pages refresh the latest
+  // content from GitHub only once the browser is idle so it never competes
+  // with first paint / hydration.
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let cancelled = false;
+    let idleId: number | undefined;
+    let timer: number | undefined;
+    const run = () => {
+      if (!cancelled) void refresh();
+    };
+    if (isPostPage || token) {
+      void refresh();
+    } else if (typeof window !== "undefined") {
+      const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+        .requestIdleCallback;
+      const cic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+      if (typeof ric === "function") {
+        idleId = ric(run, { timeout: 1800 });
+      } else {
+        timer = window.setTimeout(run, 600);
+      }
+      return () => {
+        cancelled = true;
+        if (idleId !== undefined && typeof cic === "function") cic(idleId);
+        if (timer) window.clearTimeout(timer);
+      };
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [refresh, isPostPage, token]);
 
   const value = useMemo(
     () => ({ posts, about, setPosts, setAbout, refresh, remoteChecked, syncing }),

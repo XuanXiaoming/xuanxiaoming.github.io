@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { handleCodeCopyClick } from "@/lib/code-copy";
 import { renderMarkdown } from "@/lib/markdown";
+import type { Highlighter } from "@/lib/markdown";
 import { countChars, readingMinutes } from "@/lib/text-utils";
 import { AUTH_CONFIGURED, REPO_READY, SITE } from "@/lib/site";
 import type { GitalkRuntimeConfig } from "@/lib/types";
@@ -31,7 +32,26 @@ export default function PostView() {
   const { posts, remoteChecked, refresh, about } = useContent();
   const siteTitle = about.profile.siteTitle || "晓明的博客";
   const [tocOpen, setTocOpen] = useState(true);
+  const [highlighter, setHighlighter] = useState<Highlighter | null>(null);
   const post = slug ? posts.find((p) => p.slug === slug) || null : null;
+
+  // highlight.js is split into its own chunk and loaded after first paint.
+  useEffect(() => {
+    let alive = true;
+    import("@/lib/highlight")
+      .then((mod) => {
+        if (alive) setHighlighter(() => mod.highlightCodeToHtml);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const html = useMemo(
+    () => (post?.body ? renderMarkdown(post.body, highlighter ?? undefined) : ""),
+    [post?.body, highlighter],
+  );
 
   useEffect(() => {
     if (post) document.title = `${post.title} · ${siteTitle}`;
@@ -137,7 +157,6 @@ export default function PostView() {
   const index = posts.findIndex((p) => p.slug === post.slug);
   const prev = index > 0 ? posts[index - 1] : null;
   const next = index >= 0 && index < posts.length - 1 ? posts[index + 1] : null;
-  const html = renderMarkdown(post.body);
   const revisedDate =
     post.updatedAt && post.updatedAt.slice(0, 10) !== post.date ? post.updatedAt.slice(0, 10) : null;
   const minutes = readingMinutes(post.body);

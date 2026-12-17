@@ -9,36 +9,12 @@
  * `code`, [links](https://…) and ![images](url "optional caption").
  */
 
-import hljs from "highlight.js/lib/core";
-import bash from "highlight.js/lib/languages/bash";
-import dockerfile from "highlight.js/lib/languages/dockerfile";
-import go from "highlight.js/lib/languages/go";
-import ini from "highlight.js/lib/languages/ini";
-import java from "highlight.js/lib/languages/java";
-import javascript from "highlight.js/lib/languages/javascript";
-import json from "highlight.js/lib/languages/json";
-import nginx from "highlight.js/lib/languages/nginx";
-import plaintext from "highlight.js/lib/languages/plaintext";
-import python from "highlight.js/lib/languages/python";
-import sql from "highlight.js/lib/languages/sql";
-import typescript from "highlight.js/lib/languages/typescript";
-import xml from "highlight.js/lib/languages/xml";
-import yaml from "highlight.js/lib/languages/yaml";
+export type Highlighter = (code: string, language: string) => string;
 
-hljs.registerLanguage("bash", bash);
-hljs.registerLanguage("dockerfile", dockerfile);
-hljs.registerLanguage("go", go);
-hljs.registerLanguage("ini", ini);
-hljs.registerLanguage("java", java);
-hljs.registerLanguage("javascript", javascript);
-hljs.registerLanguage("json", json);
-hljs.registerLanguage("nginx", nginx);
-hljs.registerLanguage("plaintext", plaintext);
-hljs.registerLanguage("python", python);
-hljs.registerLanguage("sql", sql);
-hljs.registerLanguage("typescript", typescript);
-hljs.registerLanguage("xml", xml);
-hljs.registerLanguage("yaml", yaml);
+const KNOWN_LANGUAGES = new Set([
+  "bash", "dockerfile", "go", "ini", "java", "javascript", "json",
+  "nginx", "plaintext", "python", "sql", "typescript", "xml", "yaml",
+]);
 
 export function escapeHtml(input: string): string {
   return input
@@ -88,25 +64,17 @@ function resolveLanguage(rawInfo: string, code: string): string {
   const raw = rawInfo.trim().toLowerCase();
   if (raw) {
     const alias = LANGUAGE_ALIASES[raw] || raw;
-    if (hljs.getLanguage(alias)) return alias;
+    if (KNOWN_LANGUAGES.has(alias)) return alias;
     return "plaintext";
   }
   return detectLanguage(code);
 }
 
-function renderCodeBlock(code: string, rawInfo: string): string {
+function renderCodeBlock(code: string, rawInfo: string, highlighter?: Highlighter): string {
   const language = resolveLanguage(rawInfo, code);
   const label = (rawInfo.trim() || language).toLowerCase();
-  let highlighted: string;
-  if (language === "plaintext") {
-    highlighted = escapeHtml(code);
-  } else {
-    try {
-      highlighted = hljs.highlight(code, { language, ignoreIllegals: true }).value;
-    } catch {
-      highlighted = escapeHtml(code);
-    }
-  }
+  const highlighted =
+    language === "plaintext" || !highlighter ? escapeHtml(code) : highlighter(code, language);
   const lineCount = Math.max(1, code.split("\n").length);
   const gutter = Array.from({ length: lineCount }, (_, i) => String(i + 1)).join("\n");
   return (
@@ -195,7 +163,7 @@ const RE_UL = /^\s*[-*+]\s+(.*)$/;
 const RE_OL = /^\s*\d+[.)]\s+(.*)$/;
 const RE_QUOTE = /^\s*>\s?(.*)$/;
 
-function renderBlocks(source: string): string {
+function renderBlocks(source: string, highlighter?: Highlighter): string {
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
   const out: string[] = [];
   let para: string[] = [];
@@ -214,7 +182,7 @@ function renderBlocks(source: string): string {
   };
   const flushQuote = () => {
     if (!quote.length) return;
-    out.push(`<blockquote>${renderBlocks(quote.join("\n"))}</blockquote>`);
+    out.push(`<blockquote>${renderBlocks(quote.join("\n"), highlighter)}</blockquote>`);
     quote = [];
   };
   const flushAll = () => {
@@ -236,7 +204,7 @@ function renderBlocks(source: string): string {
         code.push(lines[i]);
         i++;
       }
-      out.push(renderCodeBlock(code.join("\n"), info));
+      out.push(renderCodeBlock(code.join("\n"), info, highlighter));
       continue;
     }
 
@@ -277,7 +245,7 @@ function renderBlocks(source: string): string {
         break;
       }
       i--;
-      out.push(renderCodeBlock(code.join("\n").replace(/\s+$/, ""), ""));
+      out.push(renderCodeBlock(code.join("\n").replace(/\s+$/, ""), "", highlighter));
       continue;
     }
 
@@ -324,10 +292,10 @@ function renderBlocks(source: string): string {
   return out.join("\n");
 }
 
-export function renderMarkdown(source: string): string {
+export function renderMarkdown(source: string, highlighter?: Highlighter): string {
   if (!source || !source.trim()) return "";
   let section = 0;
-  return renderBlocks(source).replace(/<h([2-4])>/g, (_match, level: string) => {
+  return renderBlocks(source, highlighter).replace(/<h([2-4])>/g, (_match, level: string) => {
     section += 1;
     return `<h${level} id="sec-${section}">`;
   });

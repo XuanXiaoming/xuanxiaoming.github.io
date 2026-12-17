@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { savePosts } from "@/lib/github-client";
+import { cleanupPostImages, savePosts } from "@/lib/github-client";
 import { lockBodyScroll } from "@/lib/scroll-lock";
 import { useAuth } from "./AuthProvider";
 import { useContent } from "./ContentProvider";
@@ -62,16 +62,33 @@ export default function PostDeleteButton({ slug, title }: PostDeleteButtonProps)
     setPending(true);
     setError("");
     try {
+      const removing = posts.find((post) => post.slug === slug);
       const next = posts.filter((post) => post.slug !== slug);
       await savePosts(next, token);
       setPosts(next);
+
+      // Remove images that no remaining post references (main file + variants).
+      let cleanup = { deleted: 0, failed: 0 };
+      if (removing) {
+        try {
+          cleanup = await cleanupPostImages(removing.body, next, token);
+        } catch {
+          cleanup = { deleted: 0, failed: 1 };
+        }
+      }
+
       setPending(false);
       setLeaving(true);
       window.setTimeout(() => {
         setOpen(false);
         setLeaving(false);
       }, 200);
-      showToast({ message: `《${title}》已撤下。`, tone: "ok" });
+      const imageNote = cleanup.deleted > 0 ? `，并清理了 ${cleanup.deleted} 张图片` : "";
+      const failNote = cleanup.failed > 0 ? "（部分图片未能清理，可稍后在仓库中手动处理）" : "";
+      showToast({
+        message: `《${title}》已撤下${imageNote}${failNote}。`,
+        tone: cleanup.failed > 0 ? "err" : "ok",
+      });
       router.push("/");
     } catch (err) {
       setPending(false);
@@ -100,7 +117,7 @@ export default function PostDeleteButton({ slug, title }: PostDeleteButtonProps)
             </span>
             <h2 id="delete-title">撤下《{title}》？</h2>
             <p id="delete-desc">
-              这篇博文会从首页与标签页移除，GitHub 仓库里的 <code>content/posts.json</code> 也会同步更新。评论仍留在 GitHub Issue 中，此操作无法撤销。
+              这篇博文会从首页与标签页移除，GitHub 仓库里的 <code>content/posts.json</code> 会同步更新；只属于这篇文章的图片（含多尺寸变体）也会一并从仓库删除，其他文章仍在使用的图片会保留。评论仍留在 GitHub Issue 中，此操作无法撤销。
             </p>
             {error ? (
               <div className="form-status is-err" role="alert">

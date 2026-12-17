@@ -6,6 +6,7 @@ import type { ValidPostInput } from "@/lib/content-utils";
 import { uploadResponsivePostImage } from "@/lib/image-client";
 import { handleCodeCopyClick } from "@/lib/code-copy";
 import { renderMarkdown } from "@/lib/markdown";
+import type { Highlighter } from "@/lib/markdown";
 import { countChars, readingMinutes } from "@/lib/text-utils";
 import type { Post } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
@@ -90,7 +91,23 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
     const chars = countChars(body);
     return { chars, minutes: readingMinutes(body) };
   }, [body]);
-  const previewHtml = useMemo(() => (tab === "preview" ? renderMarkdown(body) : ""), [tab, body]);
+  const [highlighter, setHighlighter] = useState<Highlighter | null>(null);
+  useEffect(() => {
+    if (tab !== "preview" || highlighter) return;
+    let alive = true;
+    import("@/lib/highlight")
+      .then((mod) => {
+        if (alive) setHighlighter(() => mod.highlightCodeToHtml);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [tab, highlighter]);
+  const previewHtml = useMemo(
+    () => (tab === "preview" ? renderMarkdown(body, highlighter ?? undefined) : ""),
+    [tab, body, highlighter],
+  );
 
   const removeTag = useCallback(
     (index: number) => {

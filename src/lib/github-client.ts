@@ -364,3 +364,96 @@ export async function uploadBlobToRepo(
   if (result.status === 422) throw new GitHubError("仓库为空或分支不存在，请先在仓库里创建初始提交（README）。", 422, "github_branch_missing");
   throw new GitHubError(`图片上传失败（${result.status}）：${code}`, result.status, "upload_failed");
 }
+
+/* ------------------------------------------------------------------ */
+/* Image cleanup when deleting a post                                  */
+/* ------------------------------------------------------------------ */
+
+const UPLOAD_IMAGE_RE = /public\/uploads\/(?!avatars\/)[A-Za-z0-9/_\-.]+?\.(?:webp|jpe?g|png|gif|avif)/gi;
+
+/** Extract canonical base image paths (without -480/-960 variant suffix) referenced in Markdown. */
+function collectUploadImageKeys(text: string): Set<string> {
+  const keys = new Set<string>();
+  const matches = text.match(UPLOAD_IMAGE_RE) || [];
+  for (const match of matches) {
+    const dot = match.lastIndexOf(".");
+    if (dot <= 0) continue;
+    const ext = match.slice(dot).toLowerCase();
+    const stem = match.slice(0, dot).replace(/-(?:480|960)$/, "");
+    keys.add(`${stem}${ext}`);
+  }
+  return keys;
+}
+
+async function deleteRepoFile(filePath: string, token: string): Promise<boolean> {
+  const sha = await getFileSha(filePath, token);
+  if (!sha) return false;
+  let response: Response;
+  try {
+    response = await fetch(contentsUrl(filePath), {
+      method: "DELETE",
+      headers: apiHeaders(token, { "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        message: `chore(upload): remove ${filePath}`,
+        sha,
+        branch: SITE.branch,
+      }),
+      cache: "no-store",
+    });
+  } catch {
+    throw new GitHubError("网络异常，图片未能删除。", 0, "network");
+  }
+  if (response.ok) return true;
+  if (response.status === 404) return false;
+  throw new GitHubError(messageFor(response.status), response.status, "delete_failed");
+}
+
+/**
+ * Remove images that only belonged to a deleted post (main file + -480/-960
+ * variants). Images still referenced by any remaining post are kept, and
+ * avatars under public/uploads/avatars are never touched.
+ */
+export async function cleanupPostImages(
+  deletedBody: string,
+  remainingPosts: Post[],
+  token: string,
+): Promise<{ deleted: number; failed: number }> {
+  if (!token) return { deleted: 0, failed: 0 };
+  const remainingKeys = new Set<string>();
+  for (const post of remainingPosts) {
+    for (const key of collectUploadImageKeys(post.body || "")) remainingKeys.add(key);
+  }
+
+  const targets: string[] = [];
+  const seen = new Set<string>();
+  for (const key of collectUploadImageKeys(deletedBody)) {
+    if (remainingKeys.has(key)) continue;
+    const dot = key.lastIndexOf(".");
+    const stem = key.slice(0, dot);
+    const ext = key.slice(dot);
+    for (const candidate of [key, `${stem}-480${ext}`, `${stem}-960${ext}`]) {
+      if (!seen.has(candidate)) {
+        seen.add(candidate);
+        targets.push(candidate);
+      }
+    }
+  }
+
+  let deleted = 0;
+  let failed = 0;
+  const BATCH = 4;
+  for (let i = 0; i < targets.length; i += BATCH) {
+    await Promise.all(
+      targets.slice(i, i + BATCH).map(async (filePath) => {
+        try {
+          const removed = await deleteRepoFile(filePath, token);
+          if (removed) deleted += 1;
+        } catch (error) {
+          console.warn("[cleanup] failed to delete", filePath, (error as Error).message);
+          failed += 1;
+        }
+      }),
+    );
+  }
+  return { deleted, failed };
+}

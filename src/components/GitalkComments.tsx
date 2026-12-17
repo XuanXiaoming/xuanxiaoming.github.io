@@ -1,9 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import "gitalk/dist/gitalk.css";
 import type { GitalkRuntimeConfig } from "@/lib/types";
 import { GithubIcon } from "./Icons";
+
+const GitalkWidget = dynamic(() => import("./GitalkWidget"), { ssr: false });
 
 interface GitalkCommentsProps {
   slug: string;
@@ -54,80 +56,48 @@ function SetupNotice() {
   );
 }
 
+function CommentSkeleton() {
+  return (
+    <div className="comment-skeleton" aria-hidden="true">
+      <span className="comment-skeleton-bar" />
+      <span className="comment-skeleton-line" />
+      <span className="comment-skeleton-line is-short" />
+    </div>
+  );
+}
+
 export default function GitalkComments({ slug, title, config }: GitalkCommentsProps) {
-  const mountRef = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const configured = Boolean(config && config.owner && config.repo && config.clientID && config.clientSecret);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const [shouldLoad, setShouldLoad] = useState(false);
 
-  const owner = config?.owner ?? "";
-  const repo = config?.repo ?? "";
-  const clientID = config?.clientID ?? "";
-  const clientSecret = config?.clientSecret ?? "";
-  const proxy = config?.proxy ?? "";
-  const adminKey = config?.admin?.join(",") ?? "";
-  const configured = Boolean(config && owner && repo && clientID && clientSecret);
-
+  // Defer Gitalk (library + CSS) until the comment area is near the viewport.
   useEffect(() => {
-    if (!configured) return;
-    const node = mountRef.current;
+    if (!configured || shouldLoad) return;
+    const node = sentinelRef.current;
     if (!node) return;
-    let cancelled = false;
-    node.innerHTML = "";
-    setStatus("loading");
+    if (typeof IntersectionObserver === "undefined") {
+      setShouldLoad(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "500px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [configured, shouldLoad]);
 
-    (async () => {
-      try {
-        const mod = (await import("gitalk")) as unknown as { default?: typeof import("gitalk").default };
-        const Gitalk = (mod.default ?? (mod as unknown)) as typeof import("gitalk").default;
-        if (cancelled) return;
-        const admin = adminKey.split(",").map((s) => s.trim()).filter(Boolean);
-        const instance = new Gitalk({
-          clientID,
-          clientSecret,
-          repo,
-          owner,
-          admin: admin.length ? admin : [owner],
-          id: slug,
-          title,
-          labels: ["gitalk"],
-          language: "zh-CN",
-          perPage: 10,
-          pagerDirection: "last",
-          createIssueManually: false,
-          distractionFreeMode: false,
-          enableHotKey: true,
-          proxy: proxy || undefined,
-        });
-        instance.render(node);
-        if (!cancelled) setStatus("ready");
-      } catch (error) {
-        console.error("[gitalk] 初始化失败", error);
-        if (!cancelled) setStatus("failed");
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-      node.innerHTML = "";
-    };
-  }, [configured, slug, title, owner, repo, clientID, clientSecret, adminKey, proxy]);
-
-  if (!configured) return <SetupNotice />;
+  if (!config || !configured) return <SetupNotice />;
 
   return (
-    <div className="gitalk-wrap" data-status={status}>
-      {status === "loading" ? (
-        <div className="comment-skeleton" aria-hidden="true">
-          <span className="comment-skeleton-bar" />
-          <span className="comment-skeleton-line" />
-          <span className="comment-skeleton-line is-short" />
-        </div>
-      ) : null}
-      {status === "failed" ? (
-        <div className="form-status is-err" role="alert">
-          评论组件没能加载出来。请检查网络连接与 Gitalk 配置后刷新页面重试。
-        </div>
-      ) : null}
-      <div id={`gitalk-container-${slug}`} ref={mountRef} className="gitalk-mount" />
+    <div className="gitalk-wrap" ref={sentinelRef}>
+      {shouldLoad ? <GitalkWidget slug={slug} title={title} config={config} /> : <CommentSkeleton />}
     </div>
   );
 }

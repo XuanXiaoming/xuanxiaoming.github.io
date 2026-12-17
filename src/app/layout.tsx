@@ -4,6 +4,7 @@ import AuthProvider from "@/components/AuthProvider";
 import BackToTop from "@/components/BackToTop";
 import ContentProvider from "@/components/ContentProvider";
 import RouteProgress from "@/components/RouteProgress";
+import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import Sidebar from "@/components/Sidebar";
 import SiteNav from "@/components/SiteNav";
 import ToastHost from "@/components/ToastHost";
@@ -61,6 +62,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </div>
             <ToastHost />
             <BackToTop />
+            <ServiceWorkerRegister />
           </ContentProvider>
         </AuthProvider>
       </body>
