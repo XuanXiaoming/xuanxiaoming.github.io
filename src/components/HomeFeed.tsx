@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { flushSync } from "react-dom";
@@ -11,15 +12,47 @@ import { savePosts } from "@/lib/github-client";
 import type { Post } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 import { useContent } from "./ContentProvider";
-import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, CommentIcon, PlusIcon } from "./Icons";
-import PostComposer from "./PostComposer";
+import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, CommentIcon, PlusIcon, SearchIcon } from "./Icons";
 import { showToast } from "./ToastHost";
+
+// The composer is only needed for the owner; keep it out of the visitor bundle.
+const PostComposer = dynamic(() => import("./PostComposer"), { ssr: false });
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 const PAGE_SIZE = 5;
+
+interface SearchHit {
+  slug: string;
+  title: string;
+  date: string;
+  excerpt: string;
+}
+
+let pagefindLoader: Promise<{ search: (query: string) => Promise<{ results: { data: () => Promise<Record<string, unknown>> }[] }>; init?: () => Promise<void> }> | null = null;
+
+/** Load the generated /pagefind/pagefind.js at runtime without bundling it. */
+function loadPagefind() {
+  if (!pagefindLoader) {
+    const url = withBase("/pagefind/pagefind.js");
+    const dynamicImport = new Function("u", "return import(u)") as (u: string) => Promise<{
+      search: (query: string) => Promise<{ results: { data: () => Promise<Record<string, unknown>> }[] }>;
+      init?: () => Promise<void>;
+    }>;
+    pagefindLoader = dynamicImport(url)
+      .then(async (pf) => {
+        if (typeof pf.init === "function") await pf.init();
+        return pf;
+      })
+      .catch((error) => {
+        pagefindLoader = null;
+        throw error;
+      });
+  }
+  return pagefindLoader;
+}
 
 export default function HomeFeed() {
   const { session, token } = useAuth();
@@ -30,6 +63,11 @@ export default function HomeFeed() {
   const [editing, setEditing] = useState<Post | null>(null);
   const [freshSlug, setFreshSlug] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [query, setQuery] = useState("");
+  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
+  const [searchState, setSearchState] = useState<"idle" | "loading" | "done" | "error">("idle");
+  const searchSeq = useRef(0);
 
   const listRef = useRef<HTMLElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -183,9 +221,61 @@ export default function HomeFeed() {
     [token, posts, commitPublished],
   );
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSubmittedQuery(query.trim()), 200);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    const q = submittedQuery;
+    const seq = ++searchSeq.current;
+    if (!q) {
+      setSearchHits([]);
+      setSearchState("idle");
+      return;
+    }
+    setSearchState("loading");
+    let cancelled = false;
+    (async () => {
+      try {
+        const pf = await loadPagefind();
+        const search = await pf.search(q);
+        const top = search.results.slice(0, 30);
+        const records = await Promise.all(top.map((r) => r.data()));
+        if (cancelled || seq !== searchSeq.current) return;
+        const hits: SearchHit[] = records
+          .map((data) => {
+            const meta = (data.meta || {}) as Record<string, string>;
+            return {
+              slug: meta.slug || "",
+              title: meta.title || "",
+              date: meta.date || "",
+              excerpt: (typeof data.excerpt === "string" && data.excerpt) || meta.excerpt || "",
+            };
+          })
+          .filter((hit) => hit.slug);
+        setSearchHits(hits);
+        setSearchState("done");
+      } catch {
+        if (!cancelled && seq === searchSeq.current) {
+          setSearchHits([]);
+          setSearchState("error");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [submittedQuery]);
+
   const totalPages = Math.max(1, Math.ceil(posts.length / PAGE_SIZE));
   const safePage = Math.min(Math.max(1, page), totalPages);
   const pagedPosts = posts.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const isSearching = submittedQuery.length > 0;
+  const clearSearch = () => {
+    setQuery("");
+    setSubmittedQuery("");
+  };
 
   const goToPage = useCallback(
     (target: number) => {
@@ -249,53 +339,127 @@ export default function HomeFeed() {
         </>
       ) : null}
 
+      <div className="search-bar" role="search">
+        <SearchIcon />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="搜索标题、标签或正文…"
+          aria-label="搜索文章"
+          enterKeyHint="search"
+          autoComplete="off"
+          spellCheck={false}
+        />
+        {query ? (
+          <button type="button" className="search-clear" onClick={clearSearch} aria-label="清空搜索">
+            <CloseIcon />
+          </button>
+        ) : null}
+      </div>
+
       <section className="post-list" aria-label="文章列表" ref={listRef}>
-        {posts.length === 0 ? (
+        {isSearching ? (
+          searchState === "loading" ? (
+            <div className="empty-state auth-state" role="status" aria-live="polite">
+              <span className="ink-spinner is-dark auth-spinner" aria-hidden="true" />
+              <p>正在搜索「{submittedQuery}」……</p>
+            </div>
+          ) : searchState === "error" ? (
+            <div className="empty-state">
+              <p>搜索索引没能加载出来，请刷新页面后再试。</p>
+            </div>
+          ) : searchHits.length === 0 ? (
+            <div className="empty-state search-empty">
+              <p>没有找到与「{submittedQuery}」相关的文章。</p>
+              <button type="button" className="btn btn-ghost" onClick={clearSearch}>
+                清空搜索
+              </button>
+            </div>
+          ) : (
+            <div className="post-page search-results" key={submittedQuery}>
+              <p className="search-summary" aria-live="polite">
+                找到 <strong>{searchHits.length}</strong> 篇与「{submittedQuery}」相关的文章
+              </p>
+              {searchHits.map((hit, index) => {
+                const full = posts.find((post) => post.slug === hit.slug);
+                const tags = full?.tags ?? [];
+                return (
+                  <article
+                    key={hit.slug}
+                    className="post-item search-result"
+                    style={{ "--i": Math.min(index, 6) } as CSSProperties}
+                  >
+                    <h2 className="post-title">
+                      <Link href={`/posts/?slug=${encodeURIComponent(hit.slug)}`}>{full?.title || hit.title}</Link>
+                    </h2>
+                    <p className="post-meta">
+                      <span>发布于 {full?.date || hit.date}</span>
+                    </p>
+                    <p
+                      className="post-excerpt search-excerpt"
+                      dangerouslySetInnerHTML={{ __html: hit.excerpt || full?.excerpt || "" }}
+                    />
+                    {tags.length > 0 ? (
+                      <div className="post-tags">
+                        {tags.map((tag) => (
+                          <Link key={tag} className="tag" href={`/tags/?tag=${encodeURIComponent(tag)}`}>
+                            {tag}
+                          </Link>
+                        ))}
+                      </div>
+                    ) : null}
+                  </article>
+                );
+              })}
+            </div>
+          )
+        ) : posts.length === 0 ? (
           <div className="empty-state">
             <p>{canEdit ? "还没有文章，点上面的「新排一篇」开始吧。" : "还没有文章，敬请期待。"}</p>
           </div>
         ) : (
           <div className="post-page" key={safePage}>
             {pagedPosts.map((post, index) => (
-          <article
-            key={post.slug}
-            className={`post-item${freshSlug === post.slug ? " is-fresh" : ""}`}
-            data-post-slug={post.slug}
-            style={{ "--i": Math.min(index, 6) } as CSSProperties}
-          >
-            <h2 className="post-title">
-              <Link href={`/posts/?slug=${encodeURIComponent(post.slug)}`}>{post.title}</Link>
-            </h2>
-            <p className="post-meta">
-              <span>发布于 {post.date}</span>
-              <span className="dot" aria-hidden="true">
-                ·
-              </span>
-              <Link className="comment-link" href={`/posts/?slug=${encodeURIComponent(post.slug)}#comments`}>
-                <CommentIcon />
-                参与评论
-              </Link>
-            </p>
-            <p className="post-excerpt">
-              <span className="lead">作者：{post.author}</span>
-              {post.excerpt}
-            </p>
-            {post.tags.length > 0 ? (
-              <div className="post-tags">
-                {post.tags.map((tag) => (
-                  <Link key={tag} className="tag" href={`/tags/?tag=${encodeURIComponent(tag)}`}>
-                    {tag}
+              <article
+                key={post.slug}
+                className={`post-item${freshSlug === post.slug ? " is-fresh" : ""}`}
+                data-post-slug={post.slug}
+                style={{ "--i": Math.min(index, 6) } as CSSProperties}
+              >
+                <h2 className="post-title">
+                  <Link href={`/posts/?slug=${encodeURIComponent(post.slug)}`}>{post.title}</Link>
+                </h2>
+                <p className="post-meta">
+                  <span>发布于 {post.date}</span>
+                  <span className="dot" aria-hidden="true">
+                    ·
+                  </span>
+                  <Link className="comment-link" href={`/posts/?slug=${encodeURIComponent(post.slug)}#comments`}>
+                    <CommentIcon />
+                    参与评论
                   </Link>
-                ))}
-              </div>
-            ) : null}
-          </article>
+                </p>
+                <p className="post-excerpt">
+                  <span className="lead">作者：{post.author}</span>
+                  {post.excerpt}
+                </p>
+                {post.tags.length > 0 ? (
+                  <div className="post-tags">
+                    {post.tags.map((tag) => (
+                      <Link key={tag} className="tag" href={`/tags/?tag=${encodeURIComponent(tag)}`}>
+                        {tag}
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+              </article>
             ))}
           </div>
         )}
       </section>
 
-      {totalPages > 1 ? (
+      {!isSearching && totalPages > 1 ? (
         <nav className="pagination" aria-label="文章分页">
           <button
             type="button"

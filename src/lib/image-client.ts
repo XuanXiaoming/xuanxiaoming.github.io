@@ -144,3 +144,83 @@ export function uploadImage(
 ): Promise<UploadResult> {
   return uploadBlobToRepo(blob, kind, options.token, { onProgress: options.onProgress });
 }
+
+async function resizeBlobWidth(blob: Blob, targetWidth: number, quality = 0.8): Promise<Blob> {
+  const loaded = await loadBitmap(blob);
+  try {
+    const { width: srcW, height: srcH } = loaded;
+    const tw = Math.min(targetWidth, srcW);
+    const th = Math.max(1, Math.round((srcH * tw) / srcW));
+    const canvas = document.createElement("canvas");
+    canvas.width = tw;
+    canvas.height = th;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("canvas_unavailable");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    if (!supportsWebp()) {
+      ctx.fillStyle = "#fbfaf7";
+      ctx.fillRect(0, 0, tw, th);
+    }
+    ctx.drawImage(loaded.source, 0, 0, srcW, srcH, 0, 0, tw, th);
+    const mime = supportsWebp() ? "image/webp" : "image/jpeg";
+    const out = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((result) => (result ? resolve(result) : reject(new Error("encode_failed"))), mime, quality);
+    });
+    canvas.width = 0;
+    canvas.height = 0;
+    return out;
+  } finally {
+    loaded.release();
+  }
+}
+
+export interface ResponsiveUploadResult {
+  url: string;
+  width: number;
+  height: number;
+  /** True when -480 / -960 WebP variants were generated alongside the main image. */
+  responsive: boolean;
+}
+
+/**
+ * Post image upload: compress to WebP (max 1600px), upload the main file and
+ * (when wide enough) 480px / 960px variants named <hash>-480.webp / <hash>-960.webp
+ * so posts can render a responsive srcset.
+ */
+export async function uploadResponsivePostImage(
+  file: File,
+  token: string,
+  onProgress?: (percent: number) => void,
+): Promise<ResponsiveUploadResult> {
+  const main = await prepareImage(file, { maxWidth: 1600, maxHeight: 1600, quality: 0.85 });
+  if (main.mime !== "image/webp" || main.width <= 480) {
+    const result = await uploadBlobToRepo(main.blob, "post", token, { onProgress });
+    return { url: result.url, width: main.width, height: main.height, responsive: false };
+  }
+
+  onProgress?.(3);
+  const result = await uploadBlobToRepo(main.blob, "post", token, {
+    onProgress: (p) => onProgress?.(Math.round(3 + p * 0.45)),
+  });
+  const fileName = result.path.split("/").pop() || "";
+  const baseName = fileName.replace(/\.[^.]+$/, "");
+  const widths = [480, 960].filter((width) => main.width > width);
+  let responsive = true;
+  try {
+    for (let i = 0; i < widths.length; i++) {
+      const width = widths[i];
+      const variant = await resizeBlobWidth(main.blob, width);
+      const startPercent = 48 + i * 25;
+      await uploadBlobToRepo(variant, "post", token, {
+        baseName: `${baseName}-${width}`,
+        onProgress: (p) => onProgress?.(Math.round(startPercent + p * 0.25)),
+      });
+    }
+  } catch {
+    // Main image is already uploaded; fall back to a single-size image.
+    responsive = false;
+  }
+  onProgress?.(100);
+  return { url: result.url, width: main.width, height: main.height, responsive };
+}

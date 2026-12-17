@@ -315,14 +315,14 @@ export async function uploadBlobToRepo(
   blob: Blob,
   kind: "post" | "avatar",
   token: string,
-  options: { onProgress?: (percent: number) => void } = {},
+  options: { onProgress?: (percent: number) => void; baseName?: string } = {},
 ): Promise<RepoUploadResult> {
   if (!REPO_READY) throw new GitHubError("尚未配置 GitHub 仓库，无法上传图片。", 0, "not_configured");
   if (!token) throw new GitHubError(messageFor(401), 401, "no_token");
 
   const type = blob.type || "image/webp";
   const ext = extForMime(type);
-  const hash = await contentHash16(blob);
+  const hash = options.baseName && /^[a-z0-9-]{1,64}$/.test(options.baseName) ? options.baseName : await contentHash16(blob);
   let filePath: string;
   if (kind === "avatar") {
     filePath = `public/uploads/avatars/${hash}.${ext}`;

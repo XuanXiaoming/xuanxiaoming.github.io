@@ -4,25 +4,30 @@
 
 ## 特性
 
-- **文章与写作**：首页每页显示 5 篇文章并带翻页；排字台可在页面内撰写、预览、发布、编校与撤下博文；正文支持标题、引用、列表、缩进与围栏代码块、图片与行内格式。
-- **作者登录**：GitHub OAuth 登录（与 Gitalk 共用登录态），只有管理员账号能看到编辑入口并调用 GitHub API 写入内容。
-- **图片**：编辑器与头像在选择后由浏览器压缩（最长边 1600px / 头像 512px，WebP），上传到仓库 `public/uploads/...`；博文图片按宽高比占位、懒加载。
-- **评论**：Gitalk，每条博文对应一个 GitHub Issue。
-- **关于页**：内容由 `content/about.json` 驱动；作者可在页内编辑文字、上传头像、修改侧栏标语（可自由换行）、维护「博客迁移记录」与运行计时器启动时间。
-- **主题**：自动 / 白天 / 夜间三态切换（跟随系统或手动指定，记忆在本地）。
-- **字体**：全站统一使用「霞鹜新晰黑 屏幕阅读版 补全」，按 `unicode-range` 切成 76 个 WOFF2 分片按需加载。
-- **动效**：页面进入、路由进度线、排字台展开、发布 FLIP 重排、标签筛选、编辑抽屉、Toast、弹窗；支持 `prefers-reduced-motion`。
+- **文章与写作**：首页每页 5 篇并带翻页；排字台支持在页面内撰写、预览、发布、编校、撤下；正文支持标题、引用、列表、缩进与围栏代码块、图片与行内格式。
+- **设置抽屉**（仅作者可见）：集中管理外观主题（自动 / 白天 / 夜间）、作者笔名（保存后统一更新全部文章作者）、站点标题与印章英文副标、侧栏标语（按行自由换行）；以及「导出全部 Markdown」。
+- **全文搜索**：构建时用 Pagefind 为全部文章生成静态索引；首页搜索框输入关键词后，结果直接显示在文章列表中，匹配文字高亮，清空即回到分页列表。
+- **代码高亮与文章阅读**：代码块按 VSCode 配色高亮（浅色 Light+ / 深色 Dark+），带语言标签和复制按钮；文章页提供阅读时间与字数、自动生成的目录、引用装饰。
+- **图片**：上传时在浏览器压缩为 WebP 并生成 480 / 960 多尺寸变体，正文按 `srcset` 响应式加载；按宽高比占位懒加载；鼠标悬停在图片上会放大为灯箱、移开缩回；Markdown 支持图注。
+- **评论**：Gitalk，每条博文对应 GitHub 仓库中的一个 Issue。
+- **关于页**：内容由 `content/about.json` 驱动；作者可在页内编辑文字、上传头像、维护「博客迁移记录」与运行计时器启动时间。
+- **导出**：作者可导出单篇 Markdown（文章页「导出」按钮）或一键导出全部 Markdown + about.json 的 ZIP（设置抽屉）。
+- **主题与字体**：自动 / 白天 / 夜间三态主题，设置保存于本地；全站统一使用「霞鹜新晰黑 屏幕阅读版 补全」，按 `unicode-range` 切成 146 个 WOFF2 分片按需加载，首屏字体分片优先打包首页可见字符。
+- **动效与体验**：页面进入、路由进度线、排字台展开、发布 FLIP 重排、抽屉、Toast、弹窗、回到顶部；支持 `prefers-reduced-motion`。
 
 ## 本地运行
 
 ```powershell
 npm install
 npm run dev        # 开发：http://localhost:3000
-npm run build      # 静态导出到 out/
+npm run build      # 静态导出到 out/，并生成 Pagefind 搜索索引
 npm run preview    # 预览 out/：http://localhost:3000
 npm run typecheck
+npm run search     # 仅重建搜索索引（依赖已存在的 out/）
 npm run fonts      # 重新生成字体分片（需 Python + fonttools + brotli）
 ```
+
+> `npm run build` 会依次执行 `scripts/prepare.mjs`（字体 basePath、`.nojekyll`）、`next build` 与 `scripts/build-search-index.mjs`（Pagefind 索引）。
 
 ## 环境变量
 
@@ -41,30 +46,34 @@ npm run fonts      # 重新生成字体分片（需 Python + fonttools + brotli�
 
 ```
 content/
-  posts.json           # 全部博文
-  about.json           # 关于页内容（含 migration.startDate 与迁移记录）
+  posts.json            # 全部博文（含正文）
+  about.json            # 关于页与站点设置（profile.penName / siteTitle / siteSubtitle / tagline / migration / contact）
 public/
-  fonts/lxgw/          # WOFF2 字体分片
-  uploads/             # 上传的文章图片与头像
+  fonts/lxgw/           # WOFF2 字体分片
+  uploads/              # 文章图片（含 -480 / -960 响应式变体）与头像
+  manifest.webmanifest  # PWA 清单
 .github/workflows/
-  deploy.yml           # 推送到 main 自动构建并发布 GitHub Pages
+  deploy.yml            # 推送到 main 自动构建并发布 GitHub Pages
 src/
-  app/                 # 首页 / 文章 / 标签 / 关于 / 登录回调
-  components/          # 排字台、关于页编辑器、Gitalk、主题切换等
-  lib/                 # GitHub 读写、Markdown 渲染、主题与内容工具
+  app/                  # 首页 / 文章 / 标签 / 关于 / 登录回调 / 错误页
+  components/           # 排字台、设置抽屉、关于页编辑器、Gitalk、主题切换等
+  lib/                  # GitHub 读写、Markdown 渲染、代码高亮、导出、工具函数
 scripts/
-  prepare.mjs          # 生成带 basePath 的字体样式与 .nojekyll
-  serve-out.mjs        # 零依赖本地静态预览
-  build-font-slices.py # 字体分片生成
+  prepare.mjs           # 生成带 basePath 的字体样式与 .nojekyll
+  build-search-index.mjs# 生成 Pagefind 搜索索引
+  serve-out.mjs         # 零依赖本地静态预览
+  build-font-slices.py  # 字体分片生成
 ```
 
 ## 内容与数据流
 
-- **首屏**：`next build` 读取 `content/posts.json` 与 `content/about.json` 生成静态页面（列表只嵌入元数据，正文运行时获取），首屏无需等待 JS 即可呈现文章列表。
-- **运行时**：作者登录后优先用带 token 的 GitHub Contents API 读取最新内容，访客优先走 raw CDN（失败回退 API）。
-- **写入**：发布 / 编校 / 撤下 / 编辑关于页均通过 GitHub Contents API 提交到仓库，无需重新构建。
-- **图片路径**：博文 `public/uploads/YYYY/MM/<hash>.<ext>`，头像 `public/uploads/avatars/<hash>.<ext>`；通过 `raw.githubusercontent.com` 访问。
-- **关于页字段**：`profile`（含 `avatar`、`tagline`）、`sections`、`facts`、`migration`（`startDate` 计时器启动日期 + `records` 迁移记录）、`contact`。
+- **首屏**：`next build` 读取 `content/posts.json` 与 `content/about.json` 生成静态页面（列表只嵌入元数据，正文运行时获取），首页与标签页的文章列表无需等待 JS 即可呈现。
+- **运行时**：作者登录后优先用带 token 的 GitHub Contents API 读取最新内容；访客优先走 API，未认证额度用尽时回退 raw CDN。
+- **写入**：发布 / 编校 / 撤下 / 编辑关于页 / 保存设置均通过 GitHub Contents API 提交到仓库，无需重新构建。
+- **设置**：站点标题、英文副标、笔名、侧栏标语保存在 `about.json` 的 `profile` 中；修改笔名时会同时更新 `posts.json` 中全部文章的作者字段。
+- **搜索**：`scripts/build-search-index.mjs` 在构建后把每篇文章写入 Pagefind 索引（输出 `out/pagefind/`），前端首次搜索时按需加载 `/pagefind/pagefind.js`。
+- **图片路径**：博文 `public/uploads/YYYY/MM/<hash>.webp`（变体 `<hash>-480.webp`、`<hash>-960.webp`），头像 `public/uploads/avatars/<hash>.webp`；通过 `raw.githubusercontent.com` 访问。正文图片语法为 `![说明](地址 "可选图注")`。
+- **代码高亮**：highlight.js（core + 按需注册的常用语言），代码块渲染为带语言标签与复制按钮的卡片，配色变量见 `src/app/enhancements.css`。
 
 ## 部署到 GitHub Pages
 
@@ -74,11 +83,12 @@ scripts/
    - Variable `OAUTH_CLIENT_ID`：线上 OAuth App 的 Client ID
    - Secret `OAUTH_CLIENT_SECRET`：线上 OAuth App 的 Client secret
    - 可选 Variables：`BLOG_ADMINS`、`GITALK_PROXY`
-4. 线上 OAuth App 的 Homepage URL 与 Authorization callback URL 填站点根地址，并开启 **wildcard matching**（本站登录回调 `/auth/callback/` 与 Gitalk 文章页回跳都依赖通配匹配）。
-5. 推送后自动触发 **Deploy to GitHub Pages**。工作流会根据仓库名自动判断 basePath：`<owner>.github.io` 用户站点或配置了 `SITE_CUSTOM_DOMAIN` 时为空，否则为 `/<repo>`。
+4. 线上 OAuth App 的 Homepage URL 与 Authorization callback URL 填站点根地址，并开启 **wildcard matching**（登录回调 `/auth/callback/` 与 Gitalk 文章页回跳都依赖通配匹配）。
+5. 推送后自动触发 **Deploy to GitHub Pages**。工作流自动判断 basePath：`<owner>.github.io` 用户站点或配置了 `SITE_CUSTOM_DOMAIN` 时为空，否则为 `/<repo>`。
 
 ## 注意事项
 
 - 静态站点没有后端，OAuth Client secret 会随静态 JS 下发到浏览器（Gitalk 同样如此），请为本博客单独创建 OAuth App。
 - `.env.local` 已在 `.gitignore` 中，请勿提交任何密钥。
 - 仓库需为公开仓库并开启 Issues（Gitalk 评论与内容文件均存放在该仓库）。
+- 在线发布新文章后，搜索索引会在下一次 GitHub Actions 构建时更新；图片与内容本身即时生效。

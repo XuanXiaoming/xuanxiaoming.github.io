@@ -6,7 +6,8 @@ import { saveAboutData, savePosts } from "@/lib/github-client";
 import { lockBodyScroll } from "@/lib/scroll-lock";
 import { useAuth } from "./AuthProvider";
 import { useContent } from "./ContentProvider";
-import { CloseIcon } from "./Icons";
+import { downloadAllPostsZip } from "@/lib/export-utils";
+import { CloseIcon, DownloadIcon } from "./Icons";
 import ThemeToggle from "./ThemeToggle";
 import { showToast } from "./ToastHost";
 
@@ -26,6 +27,7 @@ export default function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [savedOnce, setSavedOnce] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
   const busyRef = useRef(false);
   const onCloseRef = useRef(onClose);
@@ -78,6 +80,20 @@ export default function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
 
   const close = () => {
     if (!busyRef.current) onClose();
+  };
+
+  const handleExportAll = async () => {
+    if (exporting) return;
+    setExporting(true);
+    setError("");
+    try {
+      await downloadAllPostsZip(posts, about);
+      showToast({ message: `已导出全部 ${posts.length} 篇 Markdown。`, tone: "ok" });
+    } catch {
+      setError("导出失败，请稍后重试。");
+    } finally {
+      setExporting(false);
+    }
   };
 
   const save = async () => {
@@ -213,6 +229,22 @@ export default function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
                 onChange={(e) => setTagline(e.target.value)}
                 placeholder={"重新发现\n文字之美"}
               />
+            </div>
+          </section>
+
+          <section className="editor-group">
+            <h3>数据与导出</h3>
+            <div className="settings-export">
+              <div>
+                <p className="settings-export-title">导出全部博文</p>
+                <p className="settings-export-hint">
+                  把全部 {posts.length} 篇文章导出为 Markdown（含标题、日期、作者、标签等 front matter）并打包成 ZIP，同时附带 about.json 与站点设置，方便本地备份或迁移。
+                </p>
+              </div>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => void handleExportAll()} disabled={exporting}>
+                <DownloadIcon />
+                <span>{exporting ? "正在打包…" : "导出全部 Markdown"}</span>
+              </button>
             </div>
           </section>
 

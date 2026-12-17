@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import AuthProvider from "@/components/AuthProvider";
+import BackToTop from "@/components/BackToTop";
 import ContentProvider from "@/components/ContentProvider";
 import RouteProgress from "@/components/RouteProgress";
 import Sidebar from "@/components/Sidebar";
@@ -18,6 +19,8 @@ export const metadata: Metadata = {
     template: "%s · 晓明的博客",
   },
   description: "晓明的博客：平时做运维开发，顺手记点技术笔记和生活里的小事。",
+  manifest: withBase("/manifest.webmanifest"),
+  applicationName: "晓明的博客",
 };
 
 export const viewport: Viewport = {
@@ -57,6 +60,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               <Sidebar />
             </div>
             <ToastHost />
+            <BackToTop />
           </ContentProvider>
         </AuthProvider>
       </body>

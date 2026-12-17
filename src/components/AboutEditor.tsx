@@ -52,7 +52,27 @@ export default function AboutEditor({ open, data, onClose, onSave }: AboutEditor
     setAvatarError("");
     const unlockScroll = lockBodyScroll();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !busyRef.current) onCloseRef.current();
+      if (event.key === "Escape" && !busyRef.current) {
+        onCloseRef.current();
+        return;
+      }
+      if (event.key === "Tab") {
+        const panel = panelRef.current;
+        if (!panel) return;
+        const focusables = panel.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href]',
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     };
     document.addEventListener("keydown", onKey);
     const timer = window.setTimeout(() => {

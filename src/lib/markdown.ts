@@ -138,17 +138,29 @@ function renderInline(raw: string): string {
     const hMatch = url.match(/[#&](?:amp;)?h=(\d{1,5})/);
     const w = wMatch ? Number(wMatch[1]) : 0;
     const h = hMatch ? Number(hMatch[1]) : 0;
-    const cap = caption
-      ? `<figcaption>${caption}</figcaption>`
-      : "";
+    const hasVariants = /[#&](?:amp;)?v=1/.test(url);
+    const cap = caption ? `<figcaption>${caption}</figcaption>` : "";
+    let srcset = "";
+    if (hasVariants && w >= 16) {
+      const hashIndex = url.indexOf("#");
+      const baseUrl = hashIndex === -1 ? url : url.slice(0, hashIndex);
+      const dot = baseUrl.lastIndexOf(".");
+      const stem = dot > 0 ? baseUrl.slice(0, dot) : baseUrl;
+      const ext = dot > 0 ? baseUrl.slice(dot) : "";
+      const candidates: string[] = [];
+      if (w > 480) candidates.push(`${stem}-480${ext} 480w`);
+      if (w > 960) candidates.push(`${stem}-960${ext} 960w`);
+      candidates.push(`${baseUrl} ${w}w`);
+      srcset = ` srcset="${candidates.join(", ")}" sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1180px) calc(100vw - 360px), 720px"`;
+    }
     let tag: string;
     if (w >= 16 && h >= 16 && w <= 20000 && h <= 20000) {
       tag =
         `<figure class="prose-figure"><span class="prose-img-frame" style="aspect-ratio:${w} / ${h}">` +
-        `<img src="${href}" alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async" referrerpolicy="no-referrer">` +
+        `<img src="${href}"${srcset} alt="${alt}" width="${w}" height="${h}" loading="lazy" decoding="async" referrerpolicy="no-referrer">` +
         `</span>${cap}</figure>`;
     } else {
-      tag = `<img class="prose-img" src="${href}" alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer">${cap}`;
+      tag = `<img class="prose-img" src="${href}"${srcset} alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer">${cap}`;
     }
     const token = `\u0000IMG${imgSlots.length}\u0000`;
     imgSlots.push(tag);

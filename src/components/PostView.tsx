@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { handleCodeCopyClick } from "@/lib/code-copy";
 import { renderMarkdown } from "@/lib/markdown";
 import { countChars, readingMinutes } from "@/lib/text-utils";
@@ -104,12 +105,42 @@ export default function PostView() {
     );
   }
 
+  const figureFrom = (target: EventTarget | null): HTMLElement | null =>
+    target instanceof Element ? target.closest<HTMLElement>(".prose-figure") : null;
+  const handleProseOver = (event: ReactMouseEvent<HTMLDivElement>) => {
+    const figure = figureFrom(event.target);
+    if (!figure) return;
+    const related = event.relatedTarget as Node | null;
+    if (related && figure.contains(related)) return;
+    figure.classList.add("is-zoomed");
+  };
+  const handleProseOut = (event: ReactMouseEvent<HTMLDivElement>) => {
+    const figure = figureFrom(event.target);
+    if (!figure) return;
+    const related = event.relatedTarget as Node | null;
+    if (related && figure.contains(related)) return;
+    figure.classList.remove("is-zoomed");
+  };
+
   const index = posts.findIndex((p) => p.slug === post.slug);
   const prev = index > 0 ? posts[index - 1] : null;
   const next = index >= 0 && index < posts.length - 1 ? posts[index + 1] : null;
   const html = renderMarkdown(post.body);
   const revisedDate =
     post.updatedAt && post.updatedAt.slice(0, 10) !== post.date ? post.updatedAt.slice(0, 10) : null;
+  const minutes = readingMinutes(post.body);
+  const chars = countChars(post.body);
+  const toc = [...html.matchAll(/<h([23]) id="(sec-\d+)">([\s\S]*?)<\/h\1>/g)].map((m) => ({
+    level: m[1],
+    id: m[2],
+    text: m[3]
+      .replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'"),
+  }));
 
   return (
     <>
@@ -130,10 +161,37 @@ export default function PostView() {
                 <span>修订于 {revisedDate}</span>
               </>
             ) : null}
+            <span className="dot" aria-hidden="true">
+              ·
+            </span>
+            <span>约 {minutes} 分钟读完</span>
+            <span className="dot" aria-hidden="true">
+              ·
+            </span>
+            <span>{chars} 字</span>
           </p>
         </header>
 
-        <div className="prose" onClick={(event) => void handleCodeCopyClick(event.target)} dangerouslySetInnerHTML={{ __html: html }} />
+        {toc.length >= 3 ? (
+          <nav className="post-toc" aria-label="文章目录">
+            <p className="post-toc-title">目录</p>
+            <ol className="post-toc-list">
+              {toc.map((item) => (
+                <li key={item.id} className={`post-toc-item level-${item.level}`}>
+                  <a href={`#${item.id}`}>{item.text}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        ) : null}
+
+        <div
+          className="prose"
+          onClick={(event) => void handleCodeCopyClick(event.target)}
+          onMouseOver={handleProseOver}
+          onMouseOut={handleProseOut}
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
 
         <footer className="article-footer">
           <div className="od-cluster" aria-label="文章标签">
@@ -146,7 +204,7 @@ export default function PostView() {
               ))}
             </div>
           </div>
-          <PostOwnerActions slug={post.slug} title={post.title} />
+          <PostOwnerActions post={post} />
         </footer>
       </article>
 

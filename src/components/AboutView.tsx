@@ -1,16 +1,18 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { normalizeAbout } from "@/lib/about-utils";
 import { saveAboutData } from "@/lib/github-client";
 import type { AboutData } from "@/lib/types";
-import AboutEditor from "./AboutEditor";
 import { useAuth } from "./AuthProvider";
 import { useContent } from "./ContentProvider";
 import { PenIcon, iconByName } from "./Icons";
 import SinceTimer from "./SinceTimer";
 import { showToast } from "./ToastHost";
+
+const AboutEditor = dynamic(() => import("./AboutEditor"), { ssr: false });
 
 function Bullet({ text }: { text: string }) {
   const index = text.indexOf("——");

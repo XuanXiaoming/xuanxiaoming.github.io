@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, KeyboardEvent } from "react";
 import type { ValidPostInput } from "@/lib/content-utils";
-import { prepareImage, uploadImage } from "@/lib/image-client";
+import { uploadResponsivePostImage } from "@/lib/image-client";
 import { handleCodeCopyClick } from "@/lib/code-copy";
 import { renderMarkdown } from "@/lib/markdown";
 import { countChars, readingMinutes } from "@/lib/text-utils";
@@ -230,14 +230,10 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
     setUploading(true);
     setUploadProgress(0);
     try {
-      // Compress/resize in the browser first: smaller upload, less server memory.
-      const prepared = await prepareImage(file, { maxWidth: 1600, maxHeight: 1600, quality: 0.85 });
-      const result = await uploadImage(prepared.blob, "post", {
-        token,
-        onProgress: setUploadProgress,
-      });
-      const url = prepared.width >= 16 && prepared.height >= 16
-        ? `${result.url}#w=${prepared.width}&h=${prepared.height}`
+      // Compress/resize in the browser first and upload WebP variants for srcset.
+      const result = await uploadResponsivePostImage(file, token, setUploadProgress);
+      const url = result.width >= 16 && result.height >= 16
+        ? `${result.url}#w=${result.width}&h=${result.height}${result.responsive ? "&v=1" : ""}`
         : result.url;
       insertAtCursor(`![${baseName}](${url})`);
     } catch (error) {
@@ -518,7 +514,7 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
               </div>
             </div>
             <p className="composer-hint">
-              提示：按 Ctrl / ⌘ + Enter 可直接发布；「插入图片」会在浏览器压缩后直接提交到 GitHub 图片仓库，插入位置跟随光标。发布后文稿写入仓库的 <code>content/posts.json</code> 并立即排在首页最前。
+              提示：按 Ctrl / ⌘ + Enter 可直接发布；「插入图片」会在浏览器压缩并生成多尺寸 WebP 后提交到 GitHub，插入位置跟随光标。给图片加图注可在 Markdown 里写成 <code>![说明](地址 "图注文字")</code>。发布后文稿写入仓库的 <code>content/posts.json</code>。
             </p>
           </form>
         </section>

@@ -5,10 +5,11 @@
   "description": "A personal blog with a letterpress-inspired design, statically exported for GitHub Pages",
   "scripts": {
     "dev": "node scripts/prepare.mjs && next dev",
-    "build": "node scripts/prepare.mjs && next build",
+    "build": "node scripts/prepare.mjs && next build && node scripts/build-search-index.mjs",
     "preview": "node scripts/serve-out.mjs 3000",
     "typecheck": "tsc --noEmit",
-    "fonts": "python scripts/build-font-slices.py"
+    "fonts": "python scripts/build-font-slices.py",
+    "search": "node scripts/build-search-index.mjs"
   },
   "dependencies": {
     "gitalk": "1.8.0",
