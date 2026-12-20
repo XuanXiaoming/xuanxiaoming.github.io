@@ -13,7 +13,7 @@ import { savePosts } from "@/lib/github-client";
 import type { Post } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 import { useContent } from "./ContentProvider";
-import { CloseIcon, CommentIcon, PenIcon, PlusIcon, SearchIcon } from "./Icons";
+import { ChevronDownIcon, CloseIcon, CommentIcon, PenIcon, PlusIcon, SearchIcon } from "./Icons";
 import Pagination from "./Pagination";
 import PostDeleteButton from "./PostDeleteButton";
 import { showToast } from "./ToastHost";
@@ -65,6 +65,7 @@ export default function HomeFeed() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Post | null>(null);
   const [freshSlug, setFreshSlug] = useState<string | null>(null);
+  const [draftsOpen, setDraftsOpen] = useState(true);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
@@ -391,11 +392,28 @@ export default function HomeFeed() {
       ) : null}
 
       {canEdit && drafts.length > 0 ? (
-        <section className="draft-box" aria-label="草稿">
-          <div className="draft-box-head">
-            <span className="draft-pill">草稿</span>
-            <span className="draft-box-note">仅自己可见，访客看不到；预览不会创建评论区。</span>
-          </div>
+        <section className={`draft-box${draftsOpen ? " is-open" : " is-collapsed"}`} aria-label="草稿">
+          <button
+            type="button"
+            className="draft-box-head"
+            onClick={() => setDraftsOpen((value) => !value)}
+            aria-expanded={draftsOpen}
+            aria-controls="draft-list-body"
+          >
+            <span className="draft-mark" aria-hidden="true">
+              草稿
+            </span>
+            <span className="draft-box-copy">
+              <strong>草稿 · {drafts.length} 篇</strong>
+              <span className="draft-box-note">仅自己可见，访客看不到；预览不会创建评论区。</span>
+            </span>
+            <span className="draft-toggle" aria-hidden="true">
+              <span>{draftsOpen ? "收起" : "展开"}</span>
+              <ChevronDownIcon />
+            </span>
+          </button>
+          <div className="draft-body" id="draft-list-body" inert={!draftsOpen}>
+            <div className="draft-body-inner">
           <ul className="draft-list">
             {drafts.map((draft) => (
               <li key={draft.slug} className="draft-item">
@@ -427,6 +445,8 @@ export default function HomeFeed() {
               </li>
             ))}
           </ul>
+            </div>
+          </div>
         </section>
       ) : null}
 
