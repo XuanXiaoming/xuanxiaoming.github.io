@@ -51,7 +51,8 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
   const [tab, setTab] = useState<"write" | "preview">("write");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [pendingMode, setPendingMode] = useState<"publish" | "draft" | null>(null);
+  const submitting = pendingMode !== null;
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState("");
@@ -76,7 +77,7 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
     setTab("write");
     setErrors({});
     setFormError("");
-    setSubmitting(false);
+    setPendingMode(null);
     setUploading(false);
     setUploadProgress(0);
     setUploadError("");
@@ -117,7 +118,7 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
     [tags],
   );
 
-  const validate = () => {
+  const validate = (asDraft: boolean) => {
     const next: Record<string, string> = {};
     const titleLen = Array.from(title.trim()).length;
     if (!title.trim()) next.title = "请填写文章标题。";
@@ -125,7 +126,7 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
     if (Array.from(author.trim()).length > 24) next.author = "作者名请控制在 24 字以内。";
     if (tags.length > MAX_TAGS) next.tags = `标签最多 ${MAX_TAGS} 个，当前 ${tags.length} 个。`;
     else if (tags.some((t) => Array.from(t).length > 16)) next.tags = "单个标签请控制在 16 字以内。";
-    if (!body.trim()) next.body = "正文不能为空，写点什么吧。";
+    if (!body.trim() && !asDraft) next.body = "正文不能为空，写点什么吧。";
     else if (body.length > 60000) next.body = "正文过长，请控制在 60000 个字符以内。";
     if (Array.from(excerpt.trim()).length > 150) next.excerpt = "摘要请控制在 150 字以内。";
     setErrors(next);
@@ -147,17 +148,17 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
     }
   };
 
-  const handleSubmit = async (event?: FormEvent<HTMLFormElement>) => {
+  const handleSave = async (asDraft: boolean, event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault();
     if (submitting || uploading) return;
     setFormError("");
-    const next = validate();
+    const next = validate(asDraft);
     if (Object.keys(next).length) {
       focusFirstError(next);
       return;
     }
 
-    setSubmitting(true);
+    setPendingMode(asDraft ? "draft" : "publish");
     try {
       const input: ValidPostInput = {
         title: title.trim(),
@@ -166,22 +167,29 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
         body: body.trim(),
         excerpt: excerpt.trim() || undefined,
         date: date || undefined,
+        draft: asDraft || undefined,
       };
       await onSave(input, editing);
     } catch (error) {
       setFormError(
         error instanceof Error && error.message
           ? error.message
-          : "刊印未完成，内容未能提交到 GitHub，请稍后重试。",
+          : asDraft
+            ? "草稿未能保存到 GitHub，请稍后重试。"
+            : "刊印未完成，内容未能提交到 GitHub，请稍后重试。",
       );
-      setSubmitting(false);
+      setPendingMode(null);
     }
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    void handleSave(false, event);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
-      if (!uploading) void handleSubmit();
+      if (!uploading) void handleSave(false);
       return;
     }
     if (event.key === "Escape" && !submitting && !uploading) {
@@ -515,8 +523,25 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
                 <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={submitting || uploading}>
                   取消
                 </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost composer-draft-btn"
+                  onClick={() => void handleSave(true)}
+                  disabled={submitting || uploading}
+                >
+                  {pendingMode === "draft" ? (
+                    <>
+                      <span className="ink-spinner is-dark" aria-hidden="true" />
+                      <span>保存草稿中…</span>
+                    </>
+                  ) : editing ? (
+                    editing.draft ? "保存草稿" : "转为草稿"
+                  ) : (
+                    "存为草稿"
+                  )}
+                </button>
                 <button type="submit" className="btn btn-publish" disabled={submitting || uploading}>
-                  {submitting ? (
+                  {pendingMode === "publish" ? (
                     <>
                       <span className="ink-spinner" aria-hidden="true" />
                       <span>排字刊印中…</span>
@@ -524,14 +549,14 @@ export default function PostComposer({ open, editing, onCancel, onSave }: PostCo
                   ) : (
                     <>
                       <StampIcon />
-                      <span>{editing ? "重新刊印" : "刊印发布"}</span>
+                      <span>{editing && !editing.draft ? "重新刊印" : "刊印发布"}</span>
                     </>
                   )}
                 </button>
               </div>
             </div>
             <p className="composer-hint">
-              提示：按 Ctrl / ⌘ + Enter 可直接发布；「插入图片」会在浏览器压缩并生成多尺寸 WebP 后提交到 GitHub，插入位置跟随光标。给图片加图注可在 Markdown 里写成 <code>![说明](地址 "图注文字")</code>。发布后文稿写入仓库的 <code>content/posts.json</code>。
+              提示：按 Ctrl / ⌘ + Enter 可直接发布；「存为草稿」只保存不发表，访客看不到，草稿预览也不会创建评论区。「插入图片」会在浏览器压缩并生成多尺寸 WebP 后提交到 GitHub，插入位置跟随光标。给图片加图注可在 Markdown 里写成 <code>![说明](地址 "图注文字")</code>。文稿写入仓库的 <code>content/posts.json</code>（草稿带 <code>draft: true</code>）。
             </p>
           </form>
         </section>

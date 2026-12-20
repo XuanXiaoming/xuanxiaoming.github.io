@@ -78,6 +78,7 @@ scripts/
 - **运行时**：作者登录后优先用带 token 的 GitHub Contents API 读取最新内容；访客优先走 API，未认证额度用尽时回退 raw CDN。
 - **写入**：发布 / 编校 / 撤下 / 编辑关于页 / 保存设置均通过 GitHub Contents API 提交到仓库，无需重新构建。
 - **撤下时清理图片**：撤下博文会同步删除只被该文引用的图片主文件及 `-480` / `-960` 变体（`public/uploads/YYYY/MM/` 与 `legacy/`）；其他文章仍在使用的共享图片不会删除，`public/uploads/avatars/` 头像不受影响。
+- **草稿**：排字台「存为草稿」把文稿以 `draft: true` 写入 `content/posts.json`；草稿不进入构建快照与 Pagefind 搜索索引，运行时仅对已登录作者可见（首页草稿区可预览、继续编辑、撤下），访客的首页 / 标签页 / 文章页 / 搜索都看不到；草稿预览页不渲染评论组件，不会创建 GitHub Issue。注意仓库为公开仓库，草稿文件本身可通过仓库原始地址读到，不适合存放敏感内容。
 - **设置**：站点标题、英文副标、笔名、侧栏标语保存在 `about.json` 的 `profile` 中；修改笔名时会同时更新 `posts.json` 中全部文章的作者字段。
 - **搜索**：`scripts/build-search-index.mjs` 在构建后把每篇文章写入 Pagefind 索引（输出 `out/pagefind/`），前端首次搜索时按需加载 `/pagefind/pagefind.js`。
 - **图片路径**：博文 `public/uploads/YYYY/MM/<hash>.webp`（变体 `<hash>-480.webp`、`<hash>-960.webp`），头像 `public/uploads/avatars/<hash>.webp`；通过 `raw.githubusercontent.com` 访问。正文图片语法为 `![说明](地址 "可选图注")`。

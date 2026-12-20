@@ -7,13 +7,15 @@ import type { CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { buildPost, sortPosts } from "@/lib/content-utils";
 import { withBase } from "@/lib/site";
+import { countChars } from "@/lib/text-utils";
 import type { ValidPostInput } from "@/lib/content-utils";
 import { savePosts } from "@/lib/github-client";
 import type { Post } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 import { useContent } from "./ContentProvider";
-import { CloseIcon, CommentIcon, PlusIcon, SearchIcon } from "./Icons";
+import { CloseIcon, CommentIcon, PenIcon, PlusIcon, SearchIcon } from "./Icons";
 import Pagination from "./Pagination";
+import PostDeleteButton from "./PostDeleteButton";
 import { showToast } from "./ToastHost";
 
 // The composer is only needed for the owner; keep it out of the visitor bundle.
@@ -57,7 +59,7 @@ function loadPagefind() {
 
 export default function HomeFeed() {
   const { session, token } = useAuth();
-  const { posts, setPosts } = useContent();
+  const { posts, drafts, setPosts } = useContent();
   const canEdit = session.canEdit;
 
   const [open, setOpen] = useState(false);
@@ -92,9 +94,9 @@ export default function HomeFeed() {
   // from GitHub, refresh the post being edited so the composer is prefilled.
   useEffect(() => {
     if (!editing) return;
-    const fresh = posts.find((p) => p.slug === editing.slug);
+    const fresh = posts.find((p) => p.slug === editing.slug) || drafts.find((p) => p.slug === editing.slug);
     if (fresh && fresh.body && fresh.body !== editing.body) setEditing(fresh);
-  }, [posts, editing]);
+  }, [posts, drafts, editing]);
 
   // Editing is owner-only: a lost session immediately closes the desk.
   useEffect(() => {
@@ -122,7 +124,7 @@ export default function HomeFeed() {
         return;
       }
       if (edit) {
-        const target = posts.find((p) => p.slug === edit);
+        const target = posts.find((p) => p.slug === edit) || drafts.find((p) => p.slug === edit);
         if (!target) return;
         setEditing(target);
         setOpen(true);
@@ -143,7 +145,7 @@ export default function HomeFeed() {
       window.removeEventListener("lp-open-composer", onOpenComposer);
       window.removeEventListener("popstate", applyQuery);
     };
-  }, [canEdit, posts, scrollToDesk]);
+  }, [canEdit, posts, drafts, scrollToDesk]);
 
   const openNew = useCallback(() => {
     setEditing(null);
@@ -157,7 +159,7 @@ export default function HomeFeed() {
   }, []);
 
   const commitPublished = useCallback(
-    (post: Post, mode: "create" | "edit", next: Post[]) => {
+    (post: Post, mode: "create" | "edit", rawNext: Post[], publishedNext: Post[]) => {
       const list = listRef.current;
       const before = new Map<string, number>();
       if (list) {
@@ -170,12 +172,14 @@ export default function HomeFeed() {
         mode === "create"
           ? 1
           : Math.min(
-              Math.max(1, Math.ceil(next.length / PAGE_SIZE)),
-              Math.floor(Math.max(0, next.findIndex((p) => p.slug === post.slug)) / PAGE_SIZE) + 1,
+              Math.max(1, Math.ceil(publishedNext.length / PAGE_SIZE)),
+              Math.floor(
+                Math.max(0, publishedNext.findIndex((p) => p.slug === post.slug)) / PAGE_SIZE,
+              ) + 1,
             );
 
       flushSync(() => {
-        setPosts(next);
+        setPosts(rawNext);
         setOpen(false);
         setEditing(null);
         setFreshSlug(post.slug);
@@ -214,13 +218,39 @@ export default function HomeFeed() {
     async (input: ValidPostInput, editingPost: Post | null): Promise<Post> => {
       if (!token) throw new Error("登录状态已失效，请重新登录作者账号。");
       const post = buildPost(input, editingPost);
-      const exists = posts.some((p) => p.slug === post.slug);
-      const next = sortPosts(exists ? posts.map((p) => (p.slug === post.slug ? post : p)) : [...posts, post]);
+      const raw = [...posts, ...drafts];
+      const exists = raw.some((p) => p.slug === post.slug);
+      const next = sortPosts(exists ? raw.map((p) => (p.slug === post.slug ? post : p)) : [...raw, post]);
       await savePosts(next, token);
-      commitPublished(post, editingPost ? "edit" : "create", next);
+      if (post.draft) {
+        // Drafts stay out of the public feed, search and tags.
+        flushSync(() => {
+          setPosts(next);
+          setOpen(false);
+          setEditing(null);
+        });
+        const wasPublished = Boolean(editingPost && !editingPost.draft);
+        showToast({
+          message: wasPublished
+            ? `《${post.title}》已转为草稿，访客暂时看不到。`
+            : `《${post.title}》已保存为草稿，访客暂时看不到。`,
+          tone: "ok",
+        });
+        return post;
+      }
+      commitPublished(post, editingPost ? "edit" : "create", next, next.filter((p) => !p.draft));
       return post;
     },
-    [token, posts, commitPublished],
+    [token, posts, drafts, setPosts, commitPublished],
+  );
+
+  const openDraft = useCallback(
+    (draft: Post) => {
+      setEditing(draft);
+      setOpen(true);
+      scrollToDesk();
+    },
+    [scrollToDesk],
   );
 
   useEffect(() => {
@@ -358,6 +388,46 @@ export default function HomeFeed() {
 
           <PostComposer open={open} editing={editing} onCancel={handleCancel} onSave={handleSave} />
         </>
+      ) : null}
+
+      {canEdit && drafts.length > 0 ? (
+        <section className="draft-box" aria-label="草稿">
+          <div className="draft-box-head">
+            <span className="draft-pill">草稿</span>
+            <span className="draft-box-note">仅自己可见，访客看不到；预览不会创建评论区。</span>
+          </div>
+          <ul className="draft-list">
+            {drafts.map((draft) => (
+              <li key={draft.slug} className="draft-item">
+                <div className="draft-item-main">
+                  <Link
+                    className="draft-title"
+                    href={`/posts/?slug=${encodeURIComponent(draft.slug)}`}
+                  >
+                    {draft.title}
+                  </Link>
+                  <span className="draft-meta">
+                    更新于 {draft.updatedAt.slice(0, 10) || draft.date} ·{" "}
+                    {draft.body.trim() ? `${countChars(draft.body)} 字` : "暂无正文"}
+                  </span>
+                </div>
+                <div className="draft-item-actions">
+                  <Link
+                    className="text-action"
+                    href={`/posts/?slug=${encodeURIComponent(draft.slug)}`}
+                  >
+                    预览
+                  </Link>
+                  <button type="button" className="text-action" onClick={() => openDraft(draft)}>
+                    <PenIcon />
+                    <span>继续编辑</span>
+                  </button>
+                  <PostDeleteButton slug={draft.slug} title={draft.title} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       <div className="search-bar" role="search">

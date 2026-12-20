@@ -17,7 +17,7 @@ interface PostDeleteButtonProps {
 export default function PostDeleteButton({ slug, title }: PostDeleteButtonProps) {
   const router = useRouter();
   const { token } = useAuth();
-  const { posts, setPosts } = useContent();
+  const { allPosts, setPosts } = useContent();
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [pending, setPending] = useState(false);
@@ -62,8 +62,8 @@ export default function PostDeleteButton({ slug, title }: PostDeleteButtonProps)
     setPending(true);
     setError("");
     try {
-      const removing = posts.find((post) => post.slug === slug);
-      const next = posts.filter((post) => post.slug !== slug);
+      const removing = allPosts.find((post) => post.slug === slug);
+      const next = allPosts.filter((post) => post.slug !== slug);
       await savePosts(next, token);
       setPosts(next);
 
@@ -117,7 +117,7 @@ export default function PostDeleteButton({ slug, title }: PostDeleteButtonProps)
             </span>
             <h2 id="delete-title">撤下《{title}》？</h2>
             <p id="delete-desc">
-              这篇博文会从首页与标签页移除，GitHub 仓库里的 <code>content/posts.json</code> 会同步更新；只属于这篇文章的图片（含多尺寸变体）也会一并从仓库删除，其他文章仍在使用的图片会保留。评论仍留在 GitHub Issue 中，此操作无法撤销。
+              这篇博文会从首页与标签页移除，GitHub 仓库里的 <code>content/posts.json</code> 会同步更新；只属于这篇文章的图片（含多尺寸变体）也会一并从仓库删除，其他文章仍在使用的图片（含草稿）会保留。评论仍留在 GitHub Issue 中，此操作无法撤销。
             </p>
             {error ? (
               <div className="form-status is-err" role="alert">

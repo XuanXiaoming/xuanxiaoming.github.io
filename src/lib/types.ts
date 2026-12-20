@@ -8,6 +8,8 @@ export interface Post {
   body: string; // Markdown-ish source
   createdAt: string; // ISO
   updatedAt: string; // ISO
+  /** True for unpublished drafts: hidden from visitors, search and static snapshots. */
+  draft?: boolean;
 }
 
 export interface PostInput {
@@ -17,6 +19,7 @@ export interface PostInput {
   body: string;
   excerpt?: string;
   date?: string;
+  draft?: boolean;
 }
 
 export type ContactIcon = "mail" | "github" | "steam" | "x" | "link";

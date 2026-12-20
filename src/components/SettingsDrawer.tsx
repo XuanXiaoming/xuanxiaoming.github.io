@@ -18,7 +18,7 @@ interface SettingsDrawerProps {
 
 export default function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
   const { token } = useAuth();
-  const { about, setAbout, posts, setPosts } = useContent();
+  const { about, setAbout, posts, allPosts, setPosts } = useContent();
 
   const [penName, setPenName] = useState("");
   const [siteTitle, setSiteTitle] = useState("");
@@ -122,8 +122,8 @@ export default function SettingsDrawer({ open, onClose }: SettingsDrawerProps) {
         },
       });
       const authorName = normalized.profile.penName;
-      const nextPosts = posts.map((post) => (post.author === authorName ? post : { ...post, author: authorName }));
-      const postsChanged = nextPosts.some((post, index) => post !== posts[index]);
+      const nextPosts = allPosts.map((post) => (post.author === authorName ? post : { ...post, author: authorName }));
+      const postsChanged = nextPosts.some((post, index) => post !== allPosts[index]);
 
       await saveAboutData(normalized, token);
       if (postsChanged) await savePosts(nextPosts, token);

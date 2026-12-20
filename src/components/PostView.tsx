@@ -29,11 +29,13 @@ const GITALK_CONFIG: GitalkRuntimeConfig | null = AUTH_CONFIGURED
 export default function PostView() {
   const searchParams = useSearchParams();
   const slug = searchParams.get("slug") || "";
-  const { posts, remoteChecked, refresh, about } = useContent();
+  const { posts, drafts, remoteChecked, refresh, about } = useContent();
   const siteTitle = about.profile.siteTitle || "晓明的博客";
   const [tocOpen, setTocOpen] = useState(true);
   const [highlighter, setHighlighter] = useState<Highlighter | null>(null);
-  const post = slug ? posts.find((p) => p.slug === slug) || null : null;
+  // Only the verified owner receives drafts; visitors fall through to 404.
+  const post = slug ? posts.find((p) => p.slug === slug) || drafts.find((p) => p.slug === slug) || null : null;
+  const isDraft = Boolean(post?.draft);
 
   // highlight.js is split into its own chunk and loaded after first paint.
   useEffect(() => {
@@ -54,11 +56,11 @@ export default function PostView() {
   );
 
   useEffect(() => {
-    if (post) document.title = `${post.title} · ${siteTitle}`;
+    if (post) document.title = `${isDraft ? "【草稿】" : ""}${post.title} · ${siteTitle}`;
     return () => {
       document.title = siteTitle;
     };
-  }, [post, siteTitle]);
+  }, [post, isDraft, siteTitle]);
 
   // Esc closes an enlarged image.
   useEffect(() => {
@@ -106,7 +108,7 @@ export default function PostView() {
     );
   }
 
-  if (!post.body) {
+  if (!post.body && !isDraft) {
     return (
       <>
         <header className="article-head">
@@ -154,7 +156,7 @@ export default function PostView() {
     if (willZoom) figure.classList.add("is-zoomed");
   };
 
-  const index = posts.findIndex((p) => p.slug === post.slug);
+  const index = isDraft ? -1 : posts.findIndex((p) => p.slug === post.slug);
   const prev = index > 0 ? posts[index - 1] : null;
   const next = index >= 0 && index < posts.length - 1 ? posts[index + 1] : null;
   const revisedDate =
@@ -184,6 +186,12 @@ export default function PostView() {
   return (
     <>
       <article>
+        {isDraft ? (
+          <p className="draft-banner" role="note">
+            <span className="draft-pill">草稿</span>
+            仅作者可见，访客看不到；这是预览页，不会创建评论区。
+          </p>
+        ) : null}
         <header className="article-head">
           <h1 className="article-title">{post.title}</h1>
           <p className="article-meta">
@@ -191,7 +199,7 @@ export default function PostView() {
             <span className="dot" aria-hidden="true">
               ·
             </span>
-            <span>发布于 {post.date}</span>
+            <span>{isDraft ? "写于" : "发布于"} {post.date}</span>
             {revisedDate ? (
               <>
                 <span className="dot" aria-hidden="true">
@@ -247,11 +255,17 @@ export default function PostView() {
           </nav>
         ) : null}
 
-        <div
-          className="prose"
-          onClick={handleProseClick}
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
+        {isDraft && !post.body ? (
+          <div className="empty-state draft-empty">
+            <p>这篇草稿还没有正文，点下方「编校」继续写；写完刊印发布后访客才能看到。</p>
+          </div>
+        ) : (
+          <div
+            className="prose"
+            onClick={handleProseClick}
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
+        )}
 
         <footer className="article-footer">
           <div className="od-cluster" aria-label="文章标签">
@@ -268,6 +282,7 @@ export default function PostView() {
         </footer>
       </article>
 
+      {isDraft ? null : (
       <nav className="post-nav" aria-label="相邻文章">
         {prev ? (
           <Link className="prev" href={`/posts/?slug=${encodeURIComponent(prev.slug)}`}>
@@ -292,13 +307,16 @@ export default function PostView() {
           </a>
         )}
       </nav>
+      )}
 
-      <section className="comments" id="comments" aria-labelledby="comments-title">
-        <h2 className="section-title" id="comments-title">
-          评论
-        </h2>
-        <GitalkComments slug={post.slug} title={post.title} config={GITALK_CONFIG} />
-      </section>
+      {isDraft ? null : (
+        <section className="comments" id="comments" aria-labelledby="comments-title">
+          <h2 className="section-title" id="comments-title">
+            评论
+          </h2>
+          <GitalkComments slug={post.slug} title={post.title} config={GITALK_CONFIG} />
+        </section>
+      )}
     </>
   );
 }

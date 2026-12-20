@@ -9,7 +9,12 @@ import type { AboutData, Post } from "@/lib/types";
 import { useAuth } from "./AuthProvider";
 
 interface ContentContextValue {
+  /** Published posts only — safe to show to any visitor. */
   posts: Post[];
+  /** Owner-only drafts (empty for visitors). */
+  drafts: Post[];
+  /** Raw list including drafts when the owner is signed in (for saving back to GitHub). */
+  allPosts: Post[];
   about: AboutData;
   setPosts: (posts: Post[]) => void;
   setAbout: (about: AboutData) => void;
@@ -22,6 +27,8 @@ interface ContentContextValue {
 
 const ContentContext = createContext<ContentContextValue>({
   posts: [],
+  drafts: [],
+  allPosts: [],
   about: {
     profile: { monogram: "明", monogramSub: "MING", penName: "晓明", siteTitle: "晓明的博客", siteSubtitle: "Ming's Blog", greeting: "", role: "", tagline: [], intro: [], avatar: "" },
     sections: [],
@@ -54,10 +61,11 @@ export default function ContentProvider({
   initialAbout: AboutData;
   children: ReactNode;
 }) {
-  const { token } = useAuth();
+  const { token, session } = useAuth();
+  const canEdit = session.canEdit;
   const pathname = usePathname();
   const isPostPage = Boolean(pathname && pathname.startsWith("/posts"));
-  const [posts, setPosts] = useState<Post[]>(initialPosts);
+  const [allPosts, setAllPosts] = useState<Post[]>(initialPosts);
   const [about, setAbout] = useState<AboutData>(initialAbout);
   const [remoteChecked, setRemoteChecked] = useState(!REPO_READY);
   const [syncing, setSyncing] = useState(false);
@@ -73,7 +81,7 @@ export default function ContentProvider({
         fetchRemotePosts(token),
         fetchRemoteAbout(token),
       ]);
-      if (postsResult.status === "fulfilled") setPosts(postsResult.value);
+      if (postsResult.status === "fulfilled") setAllPosts(postsResult.value);
       if (aboutResult.status === "fulfilled") setAbout(aboutResult.value);
     } finally {
       setRemoteChecked(true);
@@ -113,9 +121,21 @@ export default function ContentProvider({
     };
   }, [refresh, isPostPage, token]);
 
+  // Visitors (and any non-owner token) only ever receive published posts;
+  // drafts are exposed exclusively to the verified owner session.
+  const posts = useMemo(() => allPosts.filter((post) => !post.draft), [allPosts]);
+  const drafts = useMemo(
+    () => (canEdit ? allPosts.filter((post) => post.draft === true) : []),
+    [allPosts, canEdit],
+  );
+  const ownerPosts = useMemo(
+    () => (canEdit ? allPosts : allPosts.filter((post) => !post.draft)),
+    [allPosts, canEdit],
+  );
+
   const value = useMemo(
-    () => ({ posts, about, setPosts, setAbout, refresh, remoteChecked, syncing }),
-    [posts, about, refresh, remoteChecked, syncing],
+    () => ({ posts, drafts, allPosts: ownerPosts, about, setPosts: setAllPosts, setAbout, refresh, remoteChecked, syncing }),
+    [posts, drafts, ownerPosts, about, refresh, remoteChecked, syncing],
   );
 
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;

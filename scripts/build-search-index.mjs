@@ -11,7 +11,10 @@ if (!existsSync(outDir)) {
   process.exit(1);
 }
 
-const posts = JSON.parse(readFileSync(path.join(root, "content", "posts.json"), "utf8"));
+// Drafts are unpublished and must stay out of the public search index.
+const posts = JSON.parse(readFileSync(path.join(root, "content", "posts.json"), "utf8")).filter(
+  (post) => post && post.draft !== true,
+);
 const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/+$/, "");
 
 function toPlainText(markdown) {

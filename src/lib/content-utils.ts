@@ -49,8 +49,10 @@ export function normalizeTags(raw: unknown): string[] {
 export function coercePost(raw: unknown, fallbackSlug = ""): Post | null {
   if (!isRecord(raw)) return null;
   const title = str(raw.title).trim();
-  const body = str(raw.body);
-  if (!title || !body.trim()) return null;
+  const body = str(raw.body).replace(/\r\n?/g, "\n").trim();
+  const draft = raw.draft === true;
+  // Published posts need a body; drafts may be saved with just a title.
+  if (!title || (!body && !draft)) return null;
   const slug = str(raw.slug).trim() || fallbackSlug;
   if (!isValidSlug(slug)) return null;
   const date = DATE_RE.test(str(raw.date)) ? str(raw.date) : todayCN();
@@ -62,9 +64,10 @@ export function coercePost(raw: unknown, fallbackSlug = ""): Post | null {
     date,
     tags: normalizeTags(raw.tags).slice(0, MAX_TAGS),
     excerpt: str(raw.excerpt).trim() || makeExcerpt(body),
-    body: body.replace(/\r\n?/g, "\n").trim(),
+    body,
     createdAt: str(raw.createdAt) || now,
     updatedAt: str(raw.updatedAt) || str(raw.createdAt) || now,
+    ...(draft ? { draft: true } : {}),
   };
 }
 
@@ -93,6 +96,7 @@ export interface ValidPostInput {
   body: string;
   excerpt?: string;
   date?: string;
+  draft?: boolean;
 }
 
 export type ValidationResult =
@@ -109,13 +113,14 @@ export function validatePostInput(raw: unknown): ValidationResult {
   const excerpt = str(raw.excerpt).trim();
   const date = str(raw.date).trim();
   const tags = normalizeTags(raw.tags);
+  const draft = raw.draft === true;
 
   if (!title) errors.title = "请填写文章标题。";
   else if (charLen(title) > 80) errors.title = "标题请控制在 80 字以内。";
   if (charLen(author) > 24) errors.author = "作者名请控制在 24 字以内。";
   if (tags.length > MAX_TAGS) errors.tags = `标签最多 ${MAX_TAGS} 个。`;
   else if (tags.some((tag) => charLen(tag) > 16)) errors.tags = "单个标签请控制在 16 字以内。";
-  if (!body) errors.body = "正文不能为空，写点什么吧。";
+  if (!body && !draft) errors.body = "正文不能为空，写点什么吧。";
   else if (body.length > 60000) errors.body = "正文过长，请控制在 60000 个字符以内。";
   if (charLen(excerpt) > 150) errors.excerpt = "摘要请控制在 150 字以内。";
   if (date && !DATE_RE.test(date)) errors.date = "日期格式应为 YYYY-MM-DD。";
@@ -123,7 +128,15 @@ export function validatePostInput(raw: unknown): ValidationResult {
   if (Object.keys(errors).length) return { ok: false, errors };
   return {
     ok: true,
-    value: { title, author, tags, body, excerpt: excerpt || undefined, date: date || undefined },
+    value: {
+      title,
+      author,
+      tags,
+      body,
+      excerpt: excerpt || undefined,
+      date: date || undefined,
+      draft: draft || undefined,
+    },
   };
 }
 
@@ -149,5 +162,6 @@ export function buildPost(input: ValidPostInput, existing?: Post | null): Post {
     body: input.body,
     createdAt: existing?.createdAt || now,
     updatedAt: now,
+    ...(input.draft === true ? { draft: true as const } : {}),
   };
 }

@@ -17,7 +17,10 @@ export async function getInitialPosts(): Promise<Post[]> {
     // Only list metadata is embedded in the static HTML. Bodies can be hundreds
     // of KB across all posts; they are fetched at runtime so the page payload
     // stays small and first paint / hydration stay fast.
-    return parsePosts(JSON.parse(raw)).map((post) => ({ ...post, body: "" }));
+    // Drafts never enter the static HTML snapshot — visitors cannot see them.
+    return parsePosts(JSON.parse(raw))
+      .filter((post) => !post.draft)
+      .map((post) => ({ ...post, body: "" }));
   } catch (error) {
     console.warn("[content] failed to read content/posts.json:", (error as Error).message);
     return [];
