@@ -23,3 +23,7 @@ next-env.d.ts
 # 系统文件
 .DS_Store
 Thumbs.db
+
+# Wrangler 本地状态
+worker/.wrangler
+worker/node_modules

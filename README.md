@@ -40,7 +40,8 @@ npm run fonts      # 重新生成字体分片（需 Python + fonttools + brotli�
 | `NEXT_PUBLIC_GITHUB_BRANCH` | 内容所在分支，默认 `main` |
 | `NEXT_PUBLIC_GITHUB_ADMINS` | 允许编辑的 GitHub 用户名，逗号分隔；默认等于仓库所有者 |
 | `NEXT_PUBLIC_GITHUB_CLIENT_ID` / `NEXT_PUBLIC_GITHUB_CLIENT_SECRET` | GitHub OAuth App 凭据（本地与线上可各建一个） |
-| `NEXT_PUBLIC_GITALK_PROXY` | 可选，OAuth 换取 token 的 CORS 代理 |
+| `NEXT_PUBLIC_OAUTH_EXCHANGE_URL` | 可选，自建 OAuth 交换端点（如 Cloudflare Worker，见 [worker/README.md](worker/README.md)）；配置后优先于公共代理 |
+| `NEXT_PUBLIC_GITALK_PROXY` | 可选，OAuth 换取 token 的 CORS 代理；留空使用 Gitalk 默认公共代理，可能被网络拦截 |
 | `NEXT_PUBLIC_BASE_PATH` | 用户站点 / 自定义域名留空；普通项目仓库为 `/<repo>` |
 
 ## 目录结构
@@ -55,6 +56,9 @@ public/
   manifest.webmanifest  # PWA 清单
 .github/workflows/
   deploy.yml            # 推送到 main 自动构建并发布 GitHub Pages
+worker/
+  oauth-exchange.js     # 可选：Cloudflare Worker，服务端换取 GitHub OAuth token
+  wrangler.toml / README.md
 src/
   app/                  # 首页 / 文章 / 标签 / 关于 / 登录回调 / 错误页
   components/           # 排字台、设置抽屉、关于页编辑器、Gitalk、主题切换等
@@ -87,13 +91,14 @@ scripts/
 3. **Settings → Secrets and variables → Actions** 配置：
    - Variable `OAUTH_CLIENT_ID`：线上 OAuth App 的 Client ID
    - Secret `OAUTH_CLIENT_SECRET`：线上 OAuth App 的 Client secret
-   - 可选 Variables：`BLOG_ADMINS`、`GITALK_PROXY`
+   - 可选 Variables：`BLOG_ADMINS`、`GITALK_PROXY`、`OAUTH_EXCHANGE_URL`（推荐，自建交换端点，见 [worker/README.md](worker/README.md)）
 4. 线上 OAuth App 的 Homepage URL 与 Authorization callback URL 填站点根地址，并开启 **wildcard matching**（登录回调 `/auth/callback/` 与 Gitalk 文章页回跳都依赖通配匹配）。
 5. 推送后自动触发 **Deploy to GitHub Pages**。工作流自动判断 basePath：`<owner>.github.io` 用户站点或配置了 `SITE_CUSTOM_DOMAIN` 时为空，否则为 `/<repo>`。
 
 ## 注意事项
 
 - 静态站点没有后端，OAuth Client secret 会随静态 JS 下发到浏览器（Gitalk 同样如此），请为本博客单独创建 OAuth App。
+- 登录回调依赖 CORS 代理换取 token：默认公共代理可能被网络拦截；可部署 `worker/` 中的 Cloudflare Worker 并配置 `OAUTH_EXCHANGE_URL`。若 OAuth 回调失败，登录页会提供「改用 GitHub 令牌登录」表单作为兜底。
 - `.env.local` 已在 `.gitignore` 中，请勿提交任何密钥。
 - 仓库需为公开仓库并开启 Issues（Gitalk 评论与内容文件均存放在该仓库）。
 - 在线发布新文章后，搜索索引会在下一次 GitHub Actions 构建时更新；图片与内容本身即时生效。

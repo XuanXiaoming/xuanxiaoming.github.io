@@ -1,0 +1,9 @@
+name = "blog-oauth-exchange"
+main = "oauth-exchange.js"
+compatibility_date = "2026-12-01"
+
+# Secrets / variables are configured on Cloudflare, not in this file:
+#   npx wrangler secret put CLIENT_SECRET
+#   # wrangler.toml [vars] or dashboard:
+#   CLIENT_ID       = "<oauth app client id>"
+#   ALLOWED_ORIGINS = "https://<owner>.github.io,http://localhost:3000"

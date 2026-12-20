@@ -23,6 +23,11 @@ export const SITE = {
   admins: splitList(process.env.NEXT_PUBLIC_GITHUB_ADMINS || owner),
   clientId: (process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID || "").trim(),
   clientSecret: (process.env.NEXT_PUBLIC_GITHUB_CLIENT_SECRET || "").trim(),
+  /**
+   * Optional own exchange endpoint (e.g. a Cloudflare Worker, see worker/README.md)
+   * that swaps the OAuth code for a token server-side. Preferred over the public proxy.
+   */
+  oauthExchangeUrl: (process.env.NEXT_PUBLIC_OAUTH_EXCHANGE_URL || "").trim(),
   /** CORS proxy used to exchange the GitHub OAuth code for a token (Gitalk's default). */
   oauthProxy:
     (process.env.NEXT_PUBLIC_GITALK_PROXY || "").trim() ||
@@ -31,7 +36,9 @@ export const SITE = {
 };
 
 export const REPO_READY = Boolean(SITE.owner && SITE.repo);
-export const AUTH_CONFIGURED = Boolean(REPO_READY && SITE.clientId && SITE.clientSecret && SITE.admins.length > 0);
+export const AUTH_CONFIGURED = Boolean(
+  REPO_READY && SITE.clientId && (SITE.clientSecret || SITE.oauthExchangeUrl) && SITE.admins.length > 0,
+);
 export const CONTENT_REPO = `${SITE.owner}/${SITE.repo}`;
 
 const RAW_BASE = REPO_READY

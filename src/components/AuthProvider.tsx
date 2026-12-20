@@ -57,33 +57,72 @@ function randomState(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** Exchange a GitHub OAuth code for an access token through a CORS proxy. */
-export async function exchangeOAuthCode(code: string): Promise<string> {
-  let response: Response;
+type ExchangeResponse = {
+  access_token?: unknown;
+  error?: unknown;
+  error_description?: unknown;
+} | null;
+
+async function postExchange(url: string, body: Record<string, string>): Promise<ExchangeResponse> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 15000);
   try {
-    response = await fetch(SITE.oauthProxy, {
+    const response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({
-        code,
-        client_id: SITE.clientId,
-        client_secret: SITE.clientSecret,
-        redirect_uri: buildOAuthCallbackUrl(),
-      }),
+      body: JSON.stringify(body),
       cache: "no-store",
+      signal: controller.signal,
     });
-  } catch {
-    throw new Error("无法连接 GitHub 授权代理，请检查网络，或在构建环境配置 NEXT_PUBLIC_GITALK_PROXY 指向可用代理。");
+    return (await response.json().catch(() => null)) as ExchangeResponse;
+  } finally {
+    window.clearTimeout(timer);
   }
-  const data = (await response.json().catch(() => null)) as
-    | { access_token?: unknown; error?: unknown; error_description?: unknown }
-    | null;
+}
+
+function tokenFromExchange(data: ExchangeResponse, status?: number): string {
   if (data && typeof data.access_token === "string" && data.access_token) return data.access_token;
   const detail =
     (typeof data?.error_description === "string" && data.error_description) ||
     (typeof data?.error === "string" && data.error) ||
-    `HTTP ${response.status}`;
+    (status ? `HTTP ${status}` : "响应格式异常");
   throw new Error(`GitHub 授权换取 token 失败：${detail}`);
+}
+
+/**
+ * Exchange a GitHub OAuth code for an access token.
+ * Prefers the configured own exchange endpoint (secret stays server-side); falls
+ * back to the CORS proxy only when no exchange endpoint is configured.
+ */
+export async function exchangeOAuthCode(code: string): Promise<string> {
+  const redirectUri = buildOAuthCallbackUrl();
+
+  if (SITE.oauthExchangeUrl) {
+    let data: ExchangeResponse;
+    try {
+      data = await postExchange(SITE.oauthExchangeUrl, { code, redirect_uri: redirectUri });
+    } catch {
+      throw new Error("无法连接 GitHub 授权服务，请检查网络或稍后重试；也可以使用下方的令牌登录。");
+    }
+    return tokenFromExchange(data);
+  }
+
+  if (!SITE.clientSecret) {
+    throw new Error("尚未配置 OAuth Client secret 或授权交换端点，请使用下方的令牌登录。");
+  }
+
+  let data: ExchangeResponse;
+  try {
+    data = await postExchange(SITE.oauthProxy, {
+      code,
+      client_id: SITE.clientId,
+      client_secret: SITE.clientSecret,
+      redirect_uri: redirectUri,
+    });
+  } catch {
+    throw new Error("无法连接 GitHub 授权代理（公共代理可能不可用或被网络拦截），可稍后重试，或使用下方的令牌登录。");
+  }
+  return tokenFromExchange(data);
 }
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
